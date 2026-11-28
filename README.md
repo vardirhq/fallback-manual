@@ -98,6 +98,17 @@ cd android
 
 What the app does today: step-by-step mode (one step at a time in very large text, screen kept on, read-aloud with the phone's offline voice, a beat guide for CPR compressions), emergency tiles and a "call emergency services first" block for a short, hand-picked list of act-now articles (`emergency: true`), browsing by category, articles with numbered steps, warnings, sources and review status, links between articles that open in a sheet over the current one (e.g. "start CPR" in the carbon monoxide article), natural-language search that says "no match" instead of guessing, saved articles, light and dark themes, offline sharing (below), and English and Norwegian Bokmål: the app's text and the articles follow the phone's language, or the one chosen under Settings, with the English article shown wherever a translation is missing or out of date. Settings also overrides light or dark theme. It has no internet permission.
 
+### Preparedness (optional)
+
+The **Prepare** tab helps a household get ready *before* an emergency. Nothing is entered unless the person chooses to; the manual works the same without it.
+
+- **Household:** adults, children, pets, special needs (regular medicines, a baby, pregnancy or illness, hot climate), free-text diet and medical notes, and heating, cooking and backup power.
+- **Supplies:** what is stored, with amount, best-before date and where it is kept. Water is counted in liters; food in "days it would feed one person", because no official source gives food amounts.
+- **Assessment:** stored water and food against the national recommendation (Norway: DSB; United States: CDC and FEMA), how many days they last, expired and soon-expiring supplies (expired ones are not counted), and the official checklist for that country, adjusted to the household. Each gap links to the articles that help with it. A "How this is calculated" section states every assumption.
+- **Your data:** stored in one file in the app's private, no-backup storage. It can be saved to and loaded from a file the person picks, and deleted in one tap.
+
+The guidance lives in `android/core/src/main/kotlin/app/fallbackmanual/core/Preparedness.kt`, with the source of every number next to it. Like the articles, it has not yet been reviewed by an expert, and the app says so.
+
 ### Offline sharing
 
 **Share this app** (the share icon on the home screen) passes the app, with the whole manual inside, to a nearby phone without internet:

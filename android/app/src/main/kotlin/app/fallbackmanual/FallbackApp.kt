@@ -12,6 +12,8 @@ open class FallbackApp : Application() {
     val settings by lazy { Settings(this) }
     open val knowledge by lazy { KnowledgeStore(this, chosenLanguage = { settings.language() }) }
     val bookmarks by lazy { Bookmarks(this) }
+    /** Optional household preparedness data; stays on the phone. */
+    val preparedness by lazy { PreparednessStore(this) }
     open val sharing by lazy { AppSharing(this) }
 }
 

@@ -104,6 +104,7 @@ fun LogoMark(size: Int = 30) {
 enum class Tab(val route: String, @StringRes val label: Int, val icon: String) {
     Home("home", R.string.tab_home, FmIcons.HOME),
     Manual("manual", R.string.tab_manual, FmIcons.BOOK),
+    Prepare("prepare", R.string.tab_prepare, FmIcons.CHECKLIST),
     Saved("saved", R.string.tab_saved, FmIcons.BOOKMARK),
     Share("share", R.string.tab_share, FmIcons.SHARE),
 }
