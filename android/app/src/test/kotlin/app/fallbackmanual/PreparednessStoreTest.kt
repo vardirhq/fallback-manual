@@ -14,11 +14,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 import java.nio.file.Files
 import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class PreparednessStoreTest {
     private val file = File(Files.createTempDirectory("prep").toFile(), "preparedness.json")
 

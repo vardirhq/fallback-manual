@@ -150,7 +150,7 @@ private fun num(x: Double, decimals: Int = 0): String = String.format(Locale.get
 /** Liters, rounded up to whole liters, with gallons for US guidance. */
 @Composable
 private fun liters(l: Double, country: Country): String {
-    val whole = ceil(l - 1e-9).coerceAtLeast(0.0)
+    val whole = if (l <= 0.0) 0.0 else ceil(l - 1e-9) // never "-0"
     return if (country == Country.US) stringResource(R.string.prep_liters_gallons, num(whole), num(l / Preparedness.LITERS_PER_GALLON, 1))
     else stringResource(R.string.prep_liters, num(whole))
 }
@@ -220,7 +220,7 @@ private fun PrepareOverview(h: Household, a: Assessment, supplyCount: Int, go: (
             Text(stringResource(R.string.prep_no_people), style = MaterialTheme.typography.bodyLarge, color = fm.ink)
         } else {
             Big(stringResource(R.string.prep_of, liters(a.waterLiters, g.country), liters(a.waterGoalLiters, g.country)))
-            a.waterDays?.let { Text(stringResource(R.string.prep_water_lasts, num(it, 1)), style = MaterialTheme.typography.bodyLarge, color = fm.ink) }
+            a.waterDays?.takeIf { a.waterLiters > 0 }?.let { Text(stringResource(R.string.prep_water_lasts, num(it, 1)), style = MaterialTheme.typography.bodyLarge, color = fm.ink) }
             Text(
                 if (g.country == Country.NO) stringResource(R.string.prep_water_rule_no)
                 else stringResource(R.string.prep_water_rule_us, liters(a.waterMinLiters, g.country)),
@@ -334,8 +334,8 @@ private fun ArticleLinks(ids: List<String>, articles: Map<String, ArticleSummary
             Text(
                 stringResource(R.string.prep_read, s.title),
                 style = MaterialTheme.typography.bodyMedium, color = fm.forest, textDecoration = TextDecoration.Underline,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable(role = Role.Button) { go("article/${s.id}") }
-                    .padding(vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) { go("article/${s.id}") }
+                    .padding(vertical = 6.dp),
             )
         }
     }
