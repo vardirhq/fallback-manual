@@ -72,8 +72,8 @@
 
     <!-- Step-by-step mode -->
     <string name="step_close">Lukk trinn for trinn</string>
-    <string name="step_of">%1$s · TRINN %2$s AV %3$d</string>
-    <string name="screen_on">SKJERM PÅ</string>
+    <string name="step_of">%1$s · Trinn %2$s av %3$d</string>
+    <string name="screen_on">Skjerm på</string>
     <string name="step_spoken">Trinn %1$s. %2$s</string>
     <string name="state_on">På</string>
     <string name="state_off">Av</string>
@@ -83,7 +83,7 @@
     <string name="step_back">Tilbake</string>
     <string name="step_next">Neste</string>
     <string name="step_done">Ferdig</string>
-    <string name="beat_title">FØLG TAKTEN</string>
+    <string name="beat_title">Følg takten</string>
     <string name="beat_rate">%1$d i minuttet</string>
     <string name="no_steps">Denne artikkelen har ingen trinn.</string>
 
@@ -128,7 +128,7 @@
     <string name="build_release">ferdig utgave</string>
     <string name="build_development">utviklingsutgave (utkast som ikke er gjennomgått)</string>
     <string name="about_fonts">Skrifttyper</string>
-    <string name="about_fonts_body">Barlow og JetBrains Mono, under SIL Open Font License 1.1.</string>
+    <string name="about_fonts_body">Barlow, under SIL Open Font License 1.1.</string>
     <string name="about_installation">Installasjon</string>
     <string name="about_support">Støtt prosjektet</string>
     <string name="about_support_body">Fallback Manual er gratis, uten reklame og sporing. Hvis appen hjelper deg, kan du spandere en kaffe på utvikleren. Lenken åpnes i nettleseren.</string>

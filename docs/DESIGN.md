@@ -39,8 +39,8 @@ Each color has one meaning. Light and dark values are in `Theme.kt`.
 
 ## Type
 
-One typeface, Barlow, always in sentence case. (The monospace and condensed faces are kept only
-until step-by-step mode is redesigned.)
+One typeface, Barlow, always in sentence case. The share screen's signing fingerprint uses the
+system monospace font so its groups line up.
 
 | Style | Size / line | Use |
 |---|---|---|
@@ -72,7 +72,10 @@ until step-by-step mode is redesigned.)
   recommendation, and one line of explanation. A bar is a real quantity, never a score.
 - **Notices** (`Callout`): rare. Prefer a chip or a single line of text.
 
-## Not yet redesigned
+## Large text
 
-Step-by-step mode, Search results list, Share, About and Settings still use the old styles in
-places (capitals in step-by-step labels, for example).
+Checked at Android's largest text size (200%, `AppScreensTest.largestTextSize`, screenshots 25–27):
+
+- Home shows the emergency tiles one per row from 150% up, so titles never break inside a word.
+- Bottom-bar labels grow only up to 130%, so all five tabs fit; icons and screen titles carry the rest.
+- Buttons center wrapped labels.

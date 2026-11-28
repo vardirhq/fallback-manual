@@ -129,6 +129,7 @@ fun HomeScreen(go: (String) -> Unit, bottomBar: @Composable () -> Unit) {
     val ids = LocalBookmarks.current.ids
     val data = load(ids) { kb -> HomeData(kb.info.releaseBuild, kb.emergencyArticles(), kb.categories(), kb.summaries(ids)) }
     val list = rememberLazyListState()
+    val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
     Scaffold(containerColor = fm.bg, bottomBar = bottomBar) { pad ->
         Loaded(data) { d ->
             LazyColumn(Modifier.fillMaxSize().padding(pad), state = list, contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -157,14 +158,15 @@ fun HomeScreen(go: (String) -> Unit, bottomBar: @Composable () -> Unit) {
                     }
                 }
                 item { SectionLabel(stringResource(R.string.section_emergency), Modifier.padding(Gutter), accent = true) }
-                items(d.emergency.chunked(2)) { pair ->
+                // Two tiles to a row; one at large text sizes, so titles never break inside a word.
+                items(d.emergency.chunked(if (largeText) 1 else 2)) { pair ->
                     // Both tiles in a row take the height of the taller one.
                     Row(
                         Modifier.padding(Gutter).padding(bottom = 8.dp).height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         pair.forEach { a -> EmergencyTile(a, Modifier.weight(1f).fillMaxHeight()) { go("article/${a.id}") } }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        if (pair.size == 1 && !largeText) Spacer(Modifier.weight(1f))
                     }
                 }
                 // The household's own emergency plan, once there is one: meeting places and numbers.
@@ -361,7 +363,7 @@ fun SearchScreen(query: String, go: (String) -> Unit, replace: (String) -> Unit,
                 }
                 if (r.confident) {
                     val best = r.matches.first()
-                    item { SectionLabel(stringResource(R.string.best_match), Modifier.padding(Gutter).padding(top = 6.dp), accent = true) }
+                    item { SectionLabel(stringResource(R.string.best_match), Modifier.padding(Gutter).padding(top = 6.dp)) }
                     d.summaries[best.id]?.let { s ->
                         item { BestMatchCard(s, d.categoryTitles[s.category] ?: s.category, best.matched) { go("article/${s.id}") } }
                     }
@@ -540,7 +542,7 @@ private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = fm.accentText, unselectedColor = fm.muted))
+            colors = RadioButtonDefaults.colors(selectedColor = fm.forest, unselectedColor = fm.muted))
         Text(label, style = MaterialTheme.typography.titleMedium, color = fm.ink, modifier = Modifier.padding(start = 14.dp))
     }
 }

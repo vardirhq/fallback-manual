@@ -14,7 +14,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.fallbackmanual.R
 
@@ -33,14 +32,6 @@ val Barlow = FontFamily(
     Font(R.font.barlow_medium, FontWeight.Medium),
     Font(R.font.barlow_semibold, FontWeight.SemiBold),
     Font(R.font.barlow_bold, FontWeight.Bold),
-)
-val BarlowCondensed = FontFamily(
-    Font(R.font.barlow_condensed_bold, FontWeight.Bold),
-    Font(R.font.barlow_condensed_extrabold, FontWeight.ExtraBold),
-)
-val Mono = FontFamily(
-    Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
-    Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
 )
 
 /** The app's own colors. Material's color scheme is derived from these. */

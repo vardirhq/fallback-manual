@@ -582,7 +582,7 @@ fun HouseholdScreen(back: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = c == country, onClick = null,
-                            colors = RadioButtonDefaults.colors(selectedColor = fm.accentText, unselectedColor = fm.muted))
+                            colors = RadioButtonDefaults.colors(selectedColor = fm.forest, unselectedColor = fm.muted))
                         Text(stringResource(countryLabel(c)), style = MaterialTheme.typography.bodyLarge, color = fm.ink,
                             modifier = Modifier.padding(start = 14.dp))
                     }

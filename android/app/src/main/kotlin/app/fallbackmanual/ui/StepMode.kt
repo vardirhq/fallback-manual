@@ -135,7 +135,7 @@ private fun StepMode(a: Article, close: () -> Unit) {
 
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
-                Modifier.fillMaxWidth().height(52.dp).clip(Radius).border(2.dp, fm.rule, Radius)
+                Modifier.fillMaxWidth().height(52.dp).clip(Radius).background(fm.surface)
                     .clickable(role = Role.Switch) { speaking = !speaking }
                     .semantics { stateDescription = onOff },
                 horizontalArrangement = Arrangement.Center,
@@ -155,7 +155,7 @@ private fun StepMode(a: Article, close: () -> Unit) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
-                    Modifier.weight(1f).height(76.dp).clip(RoundedCornerShape(16.dp)).background(fm.surface)
+                    Modifier.weight(1f).height(76.dp).clip(Radius).background(fm.surface)
                         .clickable(enabled = index > 0, role = Role.Button) { index-- },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -187,12 +187,12 @@ private fun BeatGuide(bpm: Int) {
         label = "pulse",
     )
     Row(
-        Modifier.fillMaxWidth().clip(Radius).border(2.dp, fm.rule, Radius).padding(14.dp),
+        Modifier.fillMaxWidth().clip(Radius).background(fm.surface).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(30.dp).scale(pulse).clip(CircleShape).background(fm.orange))
         Column(Modifier.padding(start = 14.dp)) {
-            Text(stringResource(R.string.beat_title), style = MaterialTheme.typography.labelMedium, color = fm.ink)
+            Text(stringResource(R.string.beat_title), style = MaterialTheme.typography.titleMedium, color = fm.ink)
             Text(stringResource(R.string.beat_rate, bpm), style = MaterialTheme.typography.bodyMedium, color = fm.muted)
         }
     }

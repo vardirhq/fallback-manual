@@ -60,6 +60,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.fallbackmanual.R
@@ -131,7 +133,11 @@ fun BottomNav(current: Tab, onSelect: (Tab) -> Unit) {
                             .background(if (on) fm.activePill else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     ) { Icon(FmIcons.stroke(tab.icon), contentDescription = null, tint = color, modifier = Modifier.size(22.dp)) }
-                    Text(label, style = MaterialTheme.typography.titleSmall.copy(fontSize = 12.sp), color = color)
+                                        // Tab labels grow with the phone's text size only up to 130%, so all five still fit;
+                    // the icons and the screen titles carry the rest.
+                    val scale = LocalDensity.current.fontScale
+                    Text(label, style = MaterialTheme.typography.titleSmall.copy(fontSize = (12f * minOf(scale, 1.3f) / scale).sp, lineHeight = (16f * minOf(scale, 1.3f) / scale).sp),
+                        color = color, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -345,7 +351,7 @@ fun BigButton(
             Icon(FmIcons.fill(icon), contentDescription = null, tint = ink,
                 modifier = Modifier.padding(end = 10.dp).size(20.dp))
         }
-        Text(text, style = MaterialTheme.typography.titleMedium, color = ink)
+        Text(text, style = MaterialTheme.typography.titleMedium, color = ink, textAlign = TextAlign.Center)
     }
 }
 
@@ -356,7 +362,7 @@ fun OutlineButton(text: String, modifier: Modifier = Modifier, onClick: () -> Un
         modifier.fillMaxWidth().heightIn(min = 52.dp).clip(Radius).background(fm.chipBg)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = MaterialTheme.typography.titleMedium, color = fm.ink) }
+    ) { Text(text, style = MaterialTheme.typography.titleMedium, color = fm.ink, textAlign = TextAlign.Center) }
 }
 
 // -- Notices ------------------------------------------------------------------

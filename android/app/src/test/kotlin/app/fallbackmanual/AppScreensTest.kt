@@ -91,20 +91,20 @@ class AppScreensTest {
         waitFor("Step by step")
         shot("03b-article-cpr")
         rule.onNodeWithText("Step by step").performClick()
-        waitFor("FA-02 · STEP 1 OF 14")
+        waitFor("FA-02 · Step 1 of 14")
         rule.onNodeWithText("Make sure it is safe for you to approach.").assertExists()
-        rule.onNodeWithText("KEEP TO THE BEAT").assertDoesNotExist()
+        rule.onNodeWithText("Keep to the beat").assertDoesNotExist()
         rule.onNodeWithText("Next").performClick()
-        waitFor("STEP 2 OF 14")
+        waitFor("Step 2 of 14")
         shot("12-step-mode")
         repeat(7) { rule.onNodeWithText("Next").performClick() }
-        waitFor("STEP 9 OF 14")
-        rule.onNodeWithText("KEEP TO THE BEAT").assertExists() // CPR rhythm covers steps 9-13
+        waitFor("Step 9 of 14")
+        rule.onNodeWithText("Keep to the beat").assertExists() // CPR rhythm covers steps 9-13
         rule.onNodeWithText("110 a minute").assertExists()
         shot("13-step-mode-beat")
         rule.onNodeWithText("Back").performClick()
-        waitFor("STEP 8 OF 14")
-        rule.onNodeWithText("KEEP TO THE BEAT").assertDoesNotExist()
+        waitFor("Step 8 of 14")
+        rule.onNodeWithText("Keep to the beat").assertDoesNotExist()
         rule.onNodeWithContentDescription("Close step-by-step mode").performClick()
         waitFor("Step by step")
     }
@@ -206,7 +206,7 @@ class AppScreensTest {
         shot("16-article-norwegian")
         rule.onNodeWithText("Trinn for trinn").performClick()
         // Step-by-step mode finds the steps by position, whatever the heading is called.
-        waitFor("TRINN 1 AV 8")
+        waitFor("Trinn 1 av 8")
         rule.onNodeWithText("Få personen bort fra kulde, vind og væte, helst inn i ly.").assertExists()
         shot("17-step-mode-norwegian")
     }
@@ -308,6 +308,31 @@ class AppScreensTest {
         rule.onNodeWithText("Meet at: The school gate").performClick()
         waitFor("Neighbor Kari")
         store.clear()
+    }
+
+    /** Android's largest text size (200%): every screen must still work, not just look big. */
+    @Test
+    fun largestTextSize() {
+        val store = ApplicationProvider.getApplicationContext<FallbackApp>().preparedness
+        store.clear()
+        store.setHousehold(app.fallbackmanual.core.Household(app.fallbackmanual.core.Country.NO, adults = 2, children = 1))
+        org.robolectric.RuntimeEnvironment.setFontScale(2f)
+        rule.activityRule.scenario.recreate()
+        try {
+            waitFor("Emergency")
+            shot("25-large-text-home")
+            rule.onNodeWithText("CPR (adults)").performClick()
+            waitFor("When to use")
+            shot("26-large-text-article")
+            rule.onNodeWithContentDescription("Back").performClick()
+            waitFor("Emergency")
+            rule.onNode(hasText("Prepare") and hasClickAction()).performClick()
+            waitFor("Drinking water")
+            shot("27-large-text-prepare")
+        } finally {
+            org.robolectric.RuntimeEnvironment.setFontScale(1f)
+            store.clear()
+        }
     }
 
     @Config(qualifiers = "+night")

@@ -80,8 +80,8 @@
     <!-- Step-by-step mode -->
     <string name="step_close">Close step-by-step mode</string>
     <!-- Article code, step number, number of steps -->
-    <string name="step_of">%1$s · STEP %2$s OF %3$d</string>
-    <string name="screen_on">SCREEN ON</string>
+    <string name="step_of">%1$s · Step %2$s of %3$d</string>
+    <string name="screen_on">Screen on</string>
     <!-- Read aloud before each step -->
     <string name="step_spoken">Step %1$s. %2$s</string>
     <string name="state_on">On</string>
@@ -92,7 +92,7 @@
     <string name="step_back">Back</string>
     <string name="step_next">Next</string>
     <string name="step_done">Done</string>
-    <string name="beat_title">KEEP TO THE BEAT</string>
+    <string name="beat_title">Keep to the beat</string>
     <string name="beat_rate">%1$d a minute</string>
     <string name="no_steps">This article has no steps.</string>
 
@@ -139,7 +139,7 @@
     <string name="build_release">release build</string>
     <string name="build_development">development build (unreviewed drafts)</string>
     <string name="about_fonts">Fonts</string>
-    <string name="about_fonts_body">Barlow and JetBrains Mono, under the SIL Open Font License 1.1.</string>
+    <string name="about_fonts_body">Barlow, under the SIL Open Font License 1.1.</string>
     <string name="about_installation">Installation</string>
     <string name="about_support">Support the project</string>
     <string name="about_support_body">Fallback Manual is free, with no ads or tracking. If it helps you, you can buy the developer a coffee. The link opens in your web browser.</string>
