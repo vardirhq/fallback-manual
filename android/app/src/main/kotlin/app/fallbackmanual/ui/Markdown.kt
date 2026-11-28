@@ -1,6 +1,7 @@
 package app.fallbackmanual.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -134,7 +135,7 @@ fun stepsOf(markdown: String): List<StepItem> {
 @Composable
 fun MarkdownBody(markdown: String, modifier: Modifier = Modifier, onLink: ((String) -> Unit)? = null) {
     val blocks = remember(markdown) { parseMarkdown(markdown) }
-    val linkColor = fm.accentText
+    val linkColor = fm.forest
     fun rich(text: String) = inline(text, linkColor, onLink)
     var section = -1
     var under: Block? = null // the step, bullet or paragraph that the next picture belongs to
@@ -146,27 +147,25 @@ fun MarkdownBody(markdown: String, modifier: Modifier = Modifier, onLink: ((Stri
                     section++
                     val warn = section == WARNINGS_SECTION
                     Text(
-                        b.text.uppercase(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (warn) MaterialTheme.colorScheme.error else fm.forest,
-                        modifier = Modifier.padding(top = 18.dp).semantics { heading() },
+                        b.text,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = if (warn) fm.urgent else fm.ink,
+                        modifier = Modifier.padding(top = 20.dp).semantics { heading() },
                     )
                 }
                 is Block.Step -> Row(verticalAlignment = Alignment.Top) {
-                    Text(
-                        b.number,
-                        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 30.sp),
-                        color = fm.accentText,
-                        modifier = Modifier.width(36.dp),
-                    )
+                    // The number in a small disc, level with the first line of the step.
+                    Box(Modifier.padding(top = 1.dp).size(26.dp).clip(CircleShape).background(fm.chipBg), contentAlignment = Alignment.Center) {
+                        Text(b.number, style = MaterialTheme.typography.titleSmall, color = fm.ink)
+                    }
                     Text(rich(b.text), style = MaterialTheme.typography.bodyLarge, color = fm.ink,
-                        modifier = Modifier.padding(start = 10.dp))
+                        modifier = Modifier.padding(start = 14.dp))
                 }
                 is Block.Bullet -> Row {
                     val warn = section == WARNINGS_SECTION
                     if (warn) {
                         Icon(FmIcons.stroke(FmIcons.WARNING), contentDescription = stringResource(R.string.warning),
-                            tint = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 2.dp, end = 10.dp).size(20.dp))
+                            tint = fm.urgent, modifier = Modifier.padding(top = 3.dp, end = 10.dp).size(20.dp))
                     } else {
                         Text("•", style = MaterialTheme.typography.bodyLarge, color = fm.muted, modifier = Modifier.padding(end = 10.dp))
                     }
@@ -176,7 +175,7 @@ fun MarkdownBody(markdown: String, modifier: Modifier = Modifier, onLink: ((Stri
                 // A picture lines up with the text of the step or bullet it belongs to.
                 is Block.Image -> {
                     val indent = when (under) {
-                        is Block.Step -> 46.dp
+                        is Block.Step -> 40.dp
                         is Block.Bullet -> 30.dp
                         else -> 0.dp
                     }

@@ -161,7 +161,7 @@ private fun StepMode(a: Article, close: () -> Unit) {
                 ) {
                     Text(stringResource(R.string.step_back), style = MaterialTheme.typography.headlineSmall, color = if (index > 0) fm.ink else fm.rule)
                 }
-                BigButton(stringResource(if (last) R.string.step_done else R.string.step_next), Modifier.weight(2f), height = 76) {
+                BigButton(stringResource(if (last) R.string.step_done else R.string.step_next), Modifier.weight(2f), height = 76, bg = fm.orange, ink = fm.onOrange) {
                     if (last) close() else index++
                 }
             }

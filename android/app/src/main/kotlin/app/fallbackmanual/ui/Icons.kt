@@ -48,5 +48,9 @@ object FmIcons {
     const val SPEAKER = "M4 9v6h4l5 4V5L8 9z M16.5 8.5a5 5 0 0 1 0 7 M19 6a8.5 8.5 0 0 1 0 12"
     const val SUN = "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 2v2 M12 20v2 M2 12h2 M20 12h2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4"
     const val CHECKLIST = "M9 6h11 M9 12h11 M9 18h11 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2"
+    const val DROP = "M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"
+    const val FOOD = "M4 11h16a8 8 0 0 1-16 0z M9 4c-1 1 1 2 0 4 M15 4c-1 1 1 2 0 4"
+    const val PIN = "M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"
+    const val CALENDAR = "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"
     const val WARNING = "M12 3l9.5 17h-19z M12 10v4 M12 17h.01"
 }

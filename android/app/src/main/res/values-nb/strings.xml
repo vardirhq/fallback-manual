@@ -8,7 +8,7 @@
     <string name="unknown">ukjent</string>
     <string name="article_not_found">Fant ikke artikkelen «%1$s».</string>
     <string name="load_failed">Kunne ikke laste inn håndboken</string>
-    <string name="draft_strip">UTKAST · IKKE GJENNOMGÅTT ENNÅ</string>
+    <string name="draft_strip">Utkast · ikke gjennomgått ennå</string>
     <string name="row_draft">utkast</string>
     <plurals name="category_articles">
         <item quantity="one">%1$d artikkel</item>
@@ -49,7 +49,7 @@
     <string name="warning">Advarsel</string>
     <string name="show_sources">Vis kilder</string>
     <string name="hide_sources">Skjul kilder</string>
-    <string name="sources_review">KILDER OG GJENNOMGANG</string>
+    <string name="sources_review">Kilder og gjennomgang</string>
     <string name="source_line">%1$s, %2$s</string>
     <string name="source_line_unchecked">%1$s, %2$s (ikke kontrollert mot originalen ennå)</string>
     <string name="source_external_title">Åpne ekstern nettside?</string>
@@ -80,7 +80,7 @@
     <string name="voice_missing">Ingen stemme for dette språket på telefonen</string>
     <string name="voice_reading">Leser opp · trykk for å stoppe</string>
     <string name="voice_read">Les opp trinnene</string>
-    <string name="step_back">TILBAKE</string>
+    <string name="step_back">Tilbake</string>
     <string name="step_next">Neste</string>
     <string name="step_done">Ferdig</string>
     <string name="beat_title">FØLG TAKTEN</string>
@@ -97,7 +97,7 @@
     <string name="no_match_title">Ingen gjennomgått artikkel passer til spørsmålet</string>
     <string name="no_match_body">Prøv andre ord, eller bla i håndboken.</string>
     <string name="closest">Nærmest (kanskje ikke relevant)</string>
-    <string name="not_what_you_need">IKKE DET DU TRENGER?</string>
+    <string name="not_what_you_need">Ikke det du trenger?</string>
     <string name="search_disclaimer">Appen viser bare instruksjoner fra sine egne artikler. Når ingenting passer, sier den det i stedet for å gjette.</string>
     <string name="browse_manual">Bla i håndboken</string>
 
@@ -173,7 +173,7 @@
 
     <!-- Beredskap (valgfri del) -->
     <string name="tab_prepare">Beredskap</string>
-    <string name="bar_prepare">Beredskap · på denne telefonen</string>
+    <string name="bar_prepare">Bare på denne telefonen</string>
     <string name="prep_title">Egenberedskap</string>
     <string name="prep_intro">Hvis det kom en krise i morgen, hvor godt forberedt ville husstanden din vært? Legg inn hvem som bor hos deg og hva du har lagret. Appen sammenligner det med myndighetenes råd og viser hva som mangler.</string>
     <string name="prep_private_title">Blir på denne telefonen</string>
@@ -360,7 +360,7 @@
     <string name="prep_item_us_cash">Kontanter</string>
 
     <!-- Beredskapsplan -->
-    <string name="bar_plan">Beredskapsplan · på denne telefonen</string>
+    <string name="bar_plan">Bare på denne telefonen</string>
     <string name="plan_title">Beredskapsplan</string>
     <string name="plan_open">Beredskapsplan</string>
     <string name="plan_intro">Dere er kanskje ikke sammen når noe skjer. Skriv ned hvordan dere skal få tak i hverandre, og hvor dere møtes hvis dere blir skilt.</string>
@@ -435,4 +435,30 @@
     <string name="plan_step_helpers">Hvem som hjelper hvem</string>
     <string name="plan_step_pets">Kjæledyr og servicehunder, hvis aktuelt</string>
     <string name="plan_step_practiced">Øv på planen</string>
+
+    <!-- Beredskap: oversiktskort -->
+    <string name="prep_food_target">DSB anbefaler mat for %1$d døgn til alle.</string>
+    <string name="prep_food_no_target">Ready.gov oppgir ikke et bestemt antall dager.</string>
+    <string name="prep_checklist_title">Sjekkliste</string>
+    <string name="prep_in_place">%1$d av %2$d på plass</string>
+    <string name="plan_steps_done">%1$d av %2$d trinn</string>
+    <plurals name="prep_expired_count">
+        <item quantity="one">%1$d gått ut</item>
+        <item quantity="other">%1$d gått ut</item>
+    </plurals>
+    <plurals name="prep_soon_count">
+        <item quantity="one">%1$d går snart ut</item>
+        <item quantity="other">%1$d går snart ut</item>
+    </plurals>
+    <string name="prep_how_link">Slik er tallene regnet ut</string>
+    <string name="prep_how_title">Slik virker det</string>
+    <string name="prep_recommendations">Rådene</string>
+    <string name="prep_related">Relaterte artikler</string>
+    <string name="prep_food_none">Ingenting lagt inn ennå</string>
+    <plurals name="prep_about_days">
+        <item quantity="one">Omtrent %1$s døgn</item>
+        <item quantity="other">Omtrent %1$s døgn</item>
+    </plurals>
+    <string name="prep_official_list">Offisiell liste: %1$s</string>
+    <string name="plan_card_note">Hvor dere møtes, og hvordan dere får tak i hverandre</string>
 </resources>

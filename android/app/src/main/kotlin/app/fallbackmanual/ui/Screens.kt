@@ -138,7 +138,7 @@ fun HomeScreen(go: (String) -> Unit, bottomBar: @Composable () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         LogoMark()
-                        Text(stringResource(R.string.app_name).uppercase(), style = MaterialTheme.typography.titleLarge, color = fm.ink,
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = fm.ink,
                             modifier = Modifier.weight(1f).padding(start = 10.dp))
                         IconButton(onClick = { go("settings") }) {
                             Icon(FmIcons.stroke(FmIcons.SETTINGS), contentDescription = stringResource(R.string.settings), tint = fm.muted)
@@ -405,20 +405,20 @@ fun SearchScreen(query: String, go: (String) -> Unit, replace: (String) -> Unit,
 @Composable
 private fun BestMatchCard(s: ArticleSummary, categoryTitle: String, matched: List<String>, onClick: () -> Unit) {
     Column(
-        Modifier.padding(Gutter).fillMaxWidth().clip(Radius).background(fm.orange).clickable(onClick = onClick).padding(18.dp),
+        Modifier.padding(Gutter).fillMaxWidth().clip(Radius).background(fm.surface).clickable(onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            s.iconPath?.let { Icon(FmIcons.stroke(it), contentDescription = null, tint = fm.onOrange, modifier = Modifier.size(32.dp)) }
-            Spacer(Modifier.weight(1f))
-            Text("${s.code} · $categoryTitle".uppercase(), style = MaterialTheme.typography.labelSmall, color = fm.onOrange)
+            IconBox(s.iconPath, s.highRisk, size = 40)
+            Text("${s.code} · $categoryTitle", style = MaterialTheme.typography.labelSmall, color = fm.muted,
+                modifier = Modifier.padding(start = 12.dp))
         }
-        Text(s.title, style = MaterialTheme.typography.headlineMedium, color = fm.onOrange)
-        Text(stringResource(R.string.best_match_lead, s.lead.replaceFirstChar { it.lowercase() }), style = MaterialTheme.typography.bodyLarge, color = fm.onOrange)
+        Text(s.title, style = MaterialTheme.typography.headlineMedium, color = fm.ink)
+        Text(stringResource(R.string.best_match_lead, s.lead.replaceFirstChar { it.lowercase() }), style = MaterialTheme.typography.bodyLarge, color = fm.ink)
         if (matched.isNotEmpty()) {
             val firstMatched = stringResource(R.string.matched, matched.first())
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                matched.forEachIndexed { i, w -> Chip(if (i == 0) firstMatched else w, Color(0x1F16181B), fm.onOrange) }
+                matched.forEachIndexed { i, w -> Chip(if (i == 0) firstMatched else w, fm.chipBg, fm.chipInk) }
             }
         }
     }

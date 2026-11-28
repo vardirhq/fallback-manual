@@ -66,7 +66,8 @@ import app.fallbackmanual.R
 import app.fallbackmanual.core.ArticleSummary
 import app.fallbackmanual.core.Category
 
-val Radius = RoundedCornerShape(14.dp)
+/** The one corner radius (docs/DESIGN.md). */
+val Radius = RoundedCornerShape(12.dp)
 
 // -- Bars ---------------------------------------------------------------------
 
@@ -85,7 +86,7 @@ fun Bar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -
             Spacer(Modifier.width(12.dp))
         }
         Text(
-            title.uppercase(), style = MaterialTheme.typography.labelMedium, color = fm.muted,
+            title, style = MaterialTheme.typography.bodyMedium, color = fm.muted,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
         )
         actions()
@@ -139,14 +140,13 @@ fun BottomNav(current: Tab, onSelect: (Tab) -> Unit) {
 
 // -- Labels and chips ---------------------------------------------------------
 
-/** A mono section label with a rule after it, like "EMERGENCY ─────". */
+/** A section heading: sentence case, set apart by space rather than rules. [accent] marks act-now sections. */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier, accent: Boolean = false) {
-    Row(modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = fm.ink,
-            modifier = Modifier.semantics { heading() })
-        Box(Modifier.padding(start = 10.dp).weight(1f).height(2.dp).background(if (accent) fm.orange else fm.rule))
-    }
+    Text(
+        text, style = MaterialTheme.typography.headlineSmall, color = if (accent) fm.urgent else fm.ink,
+        modifier = modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp).semantics { heading() },
+    )
 }
 
 /** Kept for screens that use a plain section heading. */
@@ -156,8 +156,8 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) = SectionLabel(tex
 @Composable
 fun Chip(text: String, bg: Color, ink: Color) {
     Text(
-        text.uppercase(), style = MaterialTheme.typography.labelSmall, color = ink,
-        modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(bg).padding(horizontal = 8.dp, vertical = 4.dp),
+        text, style = MaterialTheme.typography.labelSmall, color = ink,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(bg).padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
 
@@ -165,8 +165,8 @@ fun Chip(text: String, bg: Color, ink: Color) {
 fun DraftStrip(modifier: Modifier = Modifier) {
     Text(
         stringResource(R.string.draft_strip), style = MaterialTheme.typography.labelSmall, color = fm.draftInk,
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(fm.draftBg)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+        modifier = modifier.clip(RoundedCornerShape(8.dp)).background(fm.draftBg)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
 
@@ -194,11 +194,11 @@ fun SearchBox(initial: String = "", onSearch: (String) -> Unit) {
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
         decorationBox = { inner ->
             Row(
-                Modifier.fillMaxWidth().height(58.dp).clip(Radius).background(fm.surface)
-                    .border(2.dp, fm.ink, Radius).padding(start = 16.dp, end = 4.dp),
+                Modifier.fillMaxWidth().height(56.dp).clip(Radius).background(fm.surface)
+                    .border(1.dp, fm.muted.copy(alpha = 0.35f), Radius).padding(start = 16.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(FmIcons.stroke(FmIcons.SEARCH, 2.2f), contentDescription = null, tint = fm.ink, modifier = Modifier.size(22.dp))
+                Icon(FmIcons.stroke(FmIcons.SEARCH, 2f), contentDescription = null, tint = fm.muted, modifier = Modifier.size(22.dp))
                 Box(Modifier.weight(1f).padding(start = 12.dp)) {
                     if (text.isEmpty()) {
                         Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyLarge,
@@ -221,11 +221,11 @@ fun SearchBox(initial: String = "", onSearch: (String) -> Unit) {
 @Composable
 fun IconBox(path: String?, highRisk: Boolean, size: Int = 36) {
     Box(
-        Modifier.size(size.dp).clip(RoundedCornerShape(10.dp)).background(if (highRisk) fm.orange else fm.forestBg),
+        Modifier.size(size.dp).clip(RoundedCornerShape(10.dp)).background(if (highRisk) fm.urgentSoft else fm.forestBg),
         contentAlignment = Alignment.Center,
     ) {
         if (path != null) {
-            Icon(FmIcons.stroke(path), contentDescription = null, tint = if (highRisk) fm.onOrange else fm.forest,
+            Icon(FmIcons.stroke(path), contentDescription = null, tint = if (highRisk) fm.urgent else fm.forest,
                 modifier = Modifier.size((size * 0.56f).dp))
         }
     }
@@ -241,7 +241,7 @@ fun ArticleRow(a: ArticleSummary, supporting: String? = null, onClick: () -> Uni
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(a.title, style = MaterialTheme.typography.titleMedium, color = fm.ink)
             val bits = listOfNotNull(a.code, supporting, if (!a.reviewed) stringResource(R.string.row_draft) else null)
-            Text(bits.joinToString(" · ").uppercase(), style = MaterialTheme.typography.labelSmall, color = fm.muted,
+            Text(bits.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = fm.muted,
                 modifier = Modifier.padding(top = 2.dp))
         }
         Icon(FmIcons.stroke(FmIcons.CHEVRON), contentDescription = null, tint = fm.muted, modifier = Modifier.size(20.dp))
@@ -259,7 +259,7 @@ fun CategoryRow(c: Category, onClick: () -> Unit) {
         Text(c.title, style = MaterialTheme.typography.titleMedium, color = fm.ink,
             modifier = Modifier.weight(1f).padding(horizontal = 14.dp))
         val count = pluralStringResource(R.plurals.category_articles, c.articleCount, c.articleCount)
-        Text(c.articleCount.toString(), style = MaterialTheme.typography.labelMedium, color = fm.muted,
+        Text(c.articleCount.toString(), style = MaterialTheme.typography.bodyMedium, color = fm.muted,
             modifier = Modifier.semantics { contentDescription = count })
         Icon(FmIcons.stroke(FmIcons.CHEVRON), contentDescription = null, tint = fm.muted,
             modifier = Modifier.padding(start = 6.dp).size(20.dp))
@@ -268,24 +268,25 @@ fun CategoryRow(c: Category, onClick: () -> Unit) {
 }
 
 /**
- * An orange tile for an emergency topic on the home screen: icon and title side by side, compact
+ * A tile for an act-now topic on the home screen: a soft red surface, red icon, dark title. Calm
+ * enough that eleven of them don't shout, distinct enough to find at once. The topic on the home screen: icon and title side by side, compact
  * enough that the whole emergency list fits on about one screen, two to a row.
  */
 @Composable
 fun EmergencyTile(a: ArticleSummary, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        modifier.heightIn(min = 64.dp).clip(Radius).background(fm.tileBg).border(2.dp, fm.tileEdge, Radius)
+        modifier.heightIn(min = 64.dp).clip(Radius).background(fm.urgentSoft)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        a.iconPath?.let { Icon(FmIcons.stroke(it), contentDescription = null, tint = fm.tileIcon, modifier = Modifier.size(24.dp)) }
+        a.iconPath?.let { Icon(FmIcons.stroke(it), contentDescription = null, tint = fm.urgent, modifier = Modifier.size(24.dp)) }
         // The short title, in a normal-width font: easier to read at a glance than the condensed
         // heading font. Screen readers get the full title.
-        WholeWordsTitle(a.shortTitle ?: a.title, TileTitle, fm.tileInk, Modifier.padding(start = 10.dp), spoken = a.title)
+        WholeWordsTitle(a.shortTitle ?: a.title, TileTitle, fm.ink, Modifier.padding(start = 10.dp), spoken = a.title)
     }
 }
 
-private val TileTitle = TextStyle(fontFamily = Barlow, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 21.sp)
+private val TileTitle = TextStyle(fontFamily = Barlow, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 21.sp)
 
 /**
  * A title that never breaks inside a word: long words (Norwegian compounds such as
@@ -320,7 +321,7 @@ fun CallBlock(modifier: Modifier = Modifier) {
     ) {
         Icon(FmIcons.stroke(FmIcons.PHONE), contentDescription = null, tint = fm.onEmergency, modifier = Modifier.size(28.dp))
         Column(Modifier.padding(start = 14.dp)) {
-            Text(stringResource(R.string.call_title), style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp),
+            Text(stringResource(R.string.call_title), style = MaterialTheme.typography.titleLarge,
                 color = fm.onEmergency)
             Text(stringResource(R.string.call_body),
                 style = MaterialTheme.typography.bodyMedium, color = fm.onEmergency, modifier = Modifier.padding(top = 2.dp))
@@ -328,29 +329,32 @@ fun CallBlock(modifier: Modifier = Modifier) {
     }
 }
 
-/** The large orange action button ("Step by step", "Next"). */
+/** The main action on a screen ("Step by step", "Save"): solid near-black, sentence case. */
 @Composable
-fun BigButton(text: String, modifier: Modifier = Modifier, icon: String? = null, height: Int = 64, onClick: () -> Unit) {
+fun BigButton(
+    text: String, modifier: Modifier = Modifier, icon: String? = null, height: Int = 56,
+    bg: Color = fm.primary, ink: Color = fm.onPrimary, onClick: () -> Unit,
+) {
     Row(
-        modifier.fillMaxWidth().height(height.dp).clip(Radius).background(fm.orange)
-            .clickable(role = Role.Button, onClick = onClick),
+        modifier.fillMaxWidth().heightIn(min = height.dp).clip(Radius).background(bg)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(FmIcons.fill(icon), contentDescription = null, tint = fm.onOrange,
-                modifier = Modifier.padding(end = 12.dp).size(26.dp))
+            Icon(FmIcons.fill(icon), contentDescription = null, tint = ink,
+                modifier = Modifier.padding(end = 10.dp).size(20.dp))
         }
-        Text(text.uppercase(), style = MaterialTheme.typography.headlineSmall.copy(letterSpacing = 0.7.sp), color = fm.onOrange)
+        Text(text, style = MaterialTheme.typography.titleMedium, color = ink)
     }
 }
 
-/** An outlined secondary button. */
+/** A secondary action: a quiet filled surface, no outline. */
 @Composable
 fun OutlineButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.fillMaxWidth().height(52.dp).clip(Radius).border(2.dp, fm.ink, Radius)
-            .clickable(role = Role.Button, onClick = onClick),
+        modifier.fillMaxWidth().heightIn(min = 52.dp).clip(Radius).background(fm.chipBg)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, style = MaterialTheme.typography.titleMedium, color = fm.ink) }
 }
