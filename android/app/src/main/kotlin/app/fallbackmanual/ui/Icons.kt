@@ -47,5 +47,6 @@ object FmIcons {
     const val PLAY = "M8 5v14l11-7z"
     const val SPEAKER = "M4 9v6h4l5 4V5L8 9z M16.5 8.5a5 5 0 0 1 0 7 M19 6a8.5 8.5 0 0 1 0 12"
     const val SUN = "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 2v2 M12 20v2 M2 12h2 M20 12h2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4"
+    const val CHECKLIST = "M9 6h11 M9 12h11 M9 18h11 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2"
     const val WARNING = "M12 3l9.5 17h-19z M12 10v4 M12 17h.01"
 }

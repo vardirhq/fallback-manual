@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -207,6 +208,96 @@ class AppScreensTest {
         waitFor("TRINN 1 AV 8")
         rule.onNodeWithText("Få personen bort fra kulde, vind og væte, helst inn i ly.").assertExists()
         shot("17-step-mode-norwegian")
+    }
+
+    @Test
+    fun preparednessSetUpAddSupplyAndDeleteEverything() {
+        val store = ApplicationProvider.getApplicationContext<FallbackApp>().preparedness
+        store.clear()
+        waitFor("EMERGENCY")
+        rule.onNodeWithText("Prepare").performClick()
+        waitFor("Set up household".uppercase())
+        rule.onNodeWithText("Stays on this phone").assertExists()
+        shot("19-prepare-intro")
+        rule.onNodeWithText("SET UP HOUSEHOLD").performClick()
+        waitFor("Your household")
+        rule.onNodeWithContentDescription("More: Adults").performClick() // 1 -> 2
+        rule.onNodeWithContentDescription("More: Children").performClick()
+        rule.onNodeWithText("Norway (DSB)").performScrollTo().performClick()
+        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+
+        // 3 people x about 20 L for a week; nothing stored yet.
+        waitFor("0 L of 60 L")
+        rule.onNodeWithText("2 adults, 1 child").assertExists()
+        shot("20-prepare-overview")
+        rule.onNodeWithText("Supplies (0)").performClick()
+        rule.onNodeWithText("ADD SUPPLY").performClick()
+        waitFor("What is it?")
+        rule.onNode(hasSetTextAction() and hasText("What is it?")).performTextInput("Water bottles")
+        rule.onNode(hasSetTextAction() and hasText("Liters")).performTextInput("30")
+        rule.onNode(hasSetTextAction() and hasText("Best before", substring = true)).performTextInput("2020-01-01")
+        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        waitFor("Water bottles")
+        rule.onNodeWithText("expired 2020-01-01", substring = true).assertExists()
+        rule.onNodeWithText("Water bottles").performClick()
+        waitFor("Edit supply")
+        rule.onNode(hasSetTextAction() and hasText("2020-01-01")).performTextReplacement("2099-01-01")
+        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        waitFor("Water bottles")
+        rule.onNodeWithContentDescription("Back").performClick()
+
+        waitFor("30 L of 60 L")
+        rule.onNodeWithText("At the recommended amount, this lasts about 3.5 days.").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("DAB radio", substring = true))
+        rule.onNodeWithText("DAB radio", substring = true).performClick()
+        assertEquals(setOf("no_dab_radio"), store.data.ticked)
+        shot("21-prepare-checklist")
+
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Delete all preparedness data"))
+        rule.onNodeWithText("Delete all preparedness data").performClick()
+        rule.onNodeWithText("Delete").performClick()
+        waitFor("SET UP HOUSEHOLD")
+        assertEquals(null, store.data.household)
+    }
+
+    @Test
+    fun emergencyPlanAddMeetingPlaceAndContactThenFindItFromHome() {
+        val store = ApplicationProvider.getApplicationContext<FallbackApp>().preparedness
+        store.clear()
+        waitFor("EMERGENCY")
+        rule.onNodeWithText("Prepare").performClick()
+        waitFor("SET UP HOUSEHOLD")
+        rule.onNodeWithText("Emergency plan").performClick() // works without setting up the household
+        waitFor("Plan · 0 of 9 steps done")
+        shot("22-plan-empty")
+
+        rule.onNodeWithText("Add meeting place").performScrollTo().performClick()
+        waitFor("Choose a place that is familiar and easy to find.")
+        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        rule.onNodeWithText("Give it a name").assertExists() // "Where" is required
+        rule.onNode(hasSetTextAction() and hasText("Where")).performTextInput("The school gate")
+        rule.onNode(hasSetTextAction() and hasText("Instructions")).performTextInput("Wait until everyone is there")
+        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        waitFor("The school gate")
+
+        rule.onNodeWithText("Add emergency contact").performScrollTo().performClick()
+        waitFor("Add emergency contact")
+        rule.onNode(hasSetTextAction() and hasText("Name")).performTextInput("Neighbor Kari")
+        rule.onNode(hasSetTextAction() and hasText("Mobile")).performTextInput("+47 400 00 000")
+        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        waitFor("Neighbor Kari")
+        rule.onNodeWithText("+47 400 00 000").assertHasClickAction() // opens the dialer
+        rule.onNodeWithText("Plan · 1 of 9 steps done").assertExists()
+        shot("23-plan-filled")
+
+        // Back on Home, the plan is one tap away.
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithText("Home").performClick()
+        waitFor("Meet at: The school gate")
+        shot("24-home-with-plan")
+        rule.onNodeWithText("Meet at: The school gate").performClick()
+        waitFor("Neighbor Kari")
+        store.clear()
     }
 
     @Config(qualifiers = "+night")

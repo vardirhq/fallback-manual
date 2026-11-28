@@ -35,6 +35,14 @@ import app.fallbackmanual.ui.LocalStore
 import app.fallbackmanual.ui.SavedScreen
 import app.fallbackmanual.ui.SearchScreen
 import app.fallbackmanual.ui.LocalSettings
+import app.fallbackmanual.ui.LocalPreparedness
+import app.fallbackmanual.ui.PrepareScreen
+import app.fallbackmanual.ui.HouseholdScreen
+import app.fallbackmanual.ui.SuppliesScreen
+import app.fallbackmanual.ui.SupplyScreen
+import app.fallbackmanual.ui.PlanScreen
+import app.fallbackmanual.ui.PlanSectionScreen
+import app.fallbackmanual.ui.PlanEntryScreen
 import app.fallbackmanual.ui.SettingsScreen
 
 class MainActivity : ComponentActivity() {
@@ -64,6 +72,7 @@ class MainActivity : ComponentActivity() {
                     LocalBookmarks provides app.bookmarks,
                     LocalSharing provides app.sharing,
                     LocalSettings provides app.settings,
+                    LocalPreparedness provides app.preparedness,
                 ) {
                     App()
                 }
@@ -73,8 +82,9 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Routes: home, manual, saved, share (the four tabs), category/<id>, article/<id>, steps/<id>,
- * search/<query>, about, settings. Switching tabs resets the stack to that tab, with Home underneath.
+ * Routes: home, manual, prepare, saved, share (the tabs), category/<id>, article/<id>, steps/<id>,
+ * search/<query>, about, settings, and the preparedness screens household, supplies, supply/<id>,
+ * plan, plan-section/<section>, plan-entry/<kind>/<id>. Switching tabs resets the stack to that tab, with Home underneath.
  */
 @Composable
 fun App() {
@@ -114,6 +124,13 @@ fun App() {
                 "steps" -> StepModeScreen(arg, back)
                 "search" -> SearchScreen(arg, go, replace, home, back)
                 "manual" -> ManualScreen(go) { nav(Tab.Manual) }
+                "prepare" -> PrepareScreen(go) { nav(Tab.Prepare) }
+                "household" -> HouseholdScreen(back)
+                "supplies" -> SuppliesScreen(go, back)
+                "supply" -> SupplyScreen(arg, back)
+                "plan" -> PlanScreen(go, back)
+                "plan-section" -> PlanSectionScreen(arg, back)
+                "plan-entry" -> PlanEntryScreen(arg, back)
                 "saved" -> SavedScreen(go) { nav(Tab.Saved) }
                 "share" -> ShareScreen { nav(Tab.Share) }
                 "about" -> AboutScreen(back)
