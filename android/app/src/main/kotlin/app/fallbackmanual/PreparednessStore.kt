@@ -5,6 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.fallbackmanual.core.Country
+import app.fallbackmanual.core.EmergencyPlan
+import app.fallbackmanual.core.EntryKind
+import app.fallbackmanual.core.PlanEntry
 import app.fallbackmanual.core.Household
 import app.fallbackmanual.core.Supply
 import app.fallbackmanual.core.SupplyCategory
@@ -20,6 +23,7 @@ data class PrepData(
     val supplies: List<Supply> = emptyList(),
     /** Ticked checklist lines, by id. */
     val ticked: Set<String> = emptySet(),
+    val plan: EmergencyPlan = EmergencyPlan(),
 )
 
 /**
@@ -34,7 +38,11 @@ class PreparednessStore(private val file: File) {
         private set
 
     private fun load(): PrepData =
-        if (!file.exists()) PrepData() else runCatching { decode(file.readText()) }.getOrDefault(PrepData())
+        if (!file.exists()) PrepData() else runCatching { decode(file.readText()) }.getOrElse {
+            // Keep a file this version can't read (damaged, or from a newer app) instead of overwriting it.
+            file.copyTo(File(file.path + ".unreadable"), overwrite = true)
+            PrepData()
+        }
 
     private fun save(new: PrepData) {
         data = new
@@ -57,6 +65,25 @@ class PreparednessStore(private val file: File) {
 
     fun removeSupply(id: String) = save(data.copy(supplies = data.supplies.filter { it.id != id }))
 
+    /** Sets plan fields; a blank value removes the field. */
+    fun setPlanValues(values: Map<String, String>) {
+        val merged = (data.plan.values + values.mapValues { it.value.trim() }).filterValues { it.isNotBlank() }
+        save(data.copy(plan = data.plan.copy(values = merged)))
+    }
+
+    /** Adds [e], or replaces the plan entry with the same id. */
+    fun putEntry(e: PlanEntry) {
+        val list = data.plan.entries
+        val index = list.indexOfFirst { it.id == e.id }
+        val clean = e.copy(values = e.values.mapValues { it.value.trim() }.filterValues { it.isNotBlank() })
+        val new = if (index < 0) list + clean else list.toMutableList().apply { set(index, clean) }
+        save(data.copy(plan = data.plan.copy(entries = new)))
+    }
+
+    fun removeEntry(id: String) = save(data.copy(plan = data.plan.copy(entries = data.plan.entries.filter { it.id != id })))
+
+    fun setPracticed(date: LocalDate?) = save(data.copy(plan = data.plan.copy(practiced = date)))
+
     /** Deletes everything the module stored. */
     fun clear() {
         file.delete()
@@ -70,7 +97,8 @@ class PreparednessStore(private val file: File) {
 
     companion object {
         const val FORMAT = "fallback-manual/preparedness"
-        const val VERSION = 1
+        /** 2 added the emergency plan. Older apps refuse version 2 files rather than drop the plan. */
+        const val VERSION = 2
 
         fun newId(): String = UUID.randomUUID().toString()
 
@@ -99,6 +127,18 @@ class PreparednessStore(private val file: File) {
                 }
             })
             put("ticked", JSONArray(d.ticked.sorted()))
+            put("plan", JSONObject().apply {
+                put("values", JSONObject(d.plan.values.toSortedMap() as Map<*, *>))
+                put("entries", JSONArray().apply {
+                    d.plan.entries.forEach { e ->
+                        put(JSONObject().apply {
+                            put("id", e.id); put("kind", e.kind.name)
+                            put("values", JSONObject(e.values.toSortedMap() as Map<*, *>))
+                        })
+                    }
+                })
+                d.plan.practiced?.let { put("practiced", it.toString()) }
+            })
         }.toString(2)
 
         fun decode(json: String): PrepData {
@@ -137,7 +177,22 @@ class PreparednessStore(private val file: File) {
                 }
             }.orEmpty()
             val ticked = o.optJSONArray("ticked")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty()
-            return PrepData(household, supplies, ticked)
+            val plan = o.optJSONObject("plan")?.let { p ->
+                fun strings(j: JSONObject?): Map<String, String> =
+                    j?.keys()?.asSequence()?.associateWith { j.optString(it) }?.filterValues { it.isNotBlank() }.orEmpty()
+                EmergencyPlan(
+                    values = strings(p.optJSONObject("values")),
+                    entries = p.optJSONArray("entries")?.let { a ->
+                        (0 until a.length()).mapNotNull { i ->
+                            val e = a.getJSONObject(i)
+                            val kind = runCatching { EntryKind.valueOf(e.getString("kind")) }.getOrNull() ?: return@mapNotNull null
+                            PlanEntry(e.optString("id").ifBlank { newId() }, kind, strings(e.optJSONObject("values")))
+                        }
+                    }.orEmpty(),
+                    practiced = p.optString("practiced").takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                )
+            } ?: EmergencyPlan()
+            return PrepData(household, supplies, ticked, plan)
         }
     }
 }

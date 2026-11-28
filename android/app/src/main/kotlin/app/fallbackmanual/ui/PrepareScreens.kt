@@ -63,6 +63,7 @@ import app.fallbackmanual.core.ArticleSummary
 import app.fallbackmanual.core.Assessment
 import app.fallbackmanual.core.Country
 import app.fallbackmanual.core.Household
+import app.fallbackmanual.core.PlanSteps
 import app.fallbackmanual.core.Preparedness
 import app.fallbackmanual.core.Supply
 import app.fallbackmanual.core.SupplyCategory
@@ -165,7 +166,7 @@ fun PrepareScreen(go: (String) -> Unit, bottomBar: @Composable () -> Unit) {
     Scaffold(containerColor = fm.bg, topBar = { Bar(stringResource(R.string.bar_prepare), null) }, bottomBar = bottomBar) { pad ->
         val modifier = Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(Gutter).padding(bottom = 32.dp)
         if (household == null) {
-            PrepareIntro(modifier, start = { go("household") })
+            PrepareIntro(modifier, start = { go("household") }, plan = { go("plan") })
         } else {
             val assessment = remember(data) { Preparedness.assess(household, data.supplies, data.ticked, LocalDate.now()) }
             PrepareOverview(household, assessment, data.supplies.size, go, modifier)
@@ -174,18 +175,19 @@ fun PrepareScreen(go: (String) -> Unit, bottomBar: @Composable () -> Unit) {
 }
 
 @Composable
-private fun PrepareIntro(modifier: Modifier, start: () -> Unit) {
+private fun PrepareIntro(modifier: Modifier, start: () -> Unit, plan: () -> Unit) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         PrepTitle(stringResource(R.string.prep_title))
         Text(stringResource(R.string.prep_intro), style = MaterialTheme.typography.bodyLarge, color = fm.ink)
         Callout(CalloutKind.Info, stringResource(R.string.prep_private_title), stringResource(R.string.prep_private_body))
         BigButton(stringResource(R.string.prep_start), onClick = start)
+        OutlineButton(stringResource(R.string.plan_open), onClick = plan)
         Text(stringResource(R.string.prep_optional), style = MaterialTheme.typography.bodyMedium, color = fm.muted)
     }
 }
 
 @Composable
-private fun PrepTitle(text: String) {
+internal fun PrepTitle(text: String) {
     Text(text, style = MaterialTheme.typography.headlineLarge, color = fm.ink, modifier = Modifier.semantics { heading() })
 }
 
@@ -272,6 +274,10 @@ private fun PrepareOverview(h: Household, a: Assessment, supplyCount: Int, go: (
         // Plan
         SectionLabel(stringResource(R.string.prep_plan))
         Text(stringResource(R.string.prep_plan_body), style = MaterialTheme.typography.bodyMedium, color = fm.ink)
+        val planSteps = PlanSteps.of(store.data.plan)
+        Text(stringResource(R.string.plan_todo, planSteps.count { it.done }, planSteps.size),
+            style = MaterialTheme.typography.titleMedium, color = fm.ink)
+        BigButton(stringResource(R.string.plan_open)) { go("plan") }
         ArticleLinks(Preparedness.PLAN_ARTICLES, articles, go)
 
         // Assumptions and sources
@@ -326,7 +332,7 @@ private fun Note(label: String, text: String) {
 
 /** Links to the articles in [ids] that this copy of the manual has. */
 @Composable
-private fun ArticleLinks(ids: List<String>, articles: Map<String, ArticleSummary>, go: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun ArticleLinks(ids: List<String>, articles: Map<String, ArticleSummary>, go: (String) -> Unit, modifier: Modifier = Modifier) {
     val present = ids.mapNotNull { articles[it] }
     if (present.isEmpty()) return
     Column(modifier) {
@@ -509,7 +515,7 @@ private fun RoundButton(symbol: String, description: String, enabled: Boolean, o
 }
 
 @Composable
-private fun TextBox(label: String, value: String, keyboard: KeyboardType = KeyboardType.Text, supporting: String? = null,
+internal fun TextBox(label: String, value: String, keyboard: KeyboardType = KeyboardType.Text, supporting: String? = null,
                     isError: Boolean = false, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) },

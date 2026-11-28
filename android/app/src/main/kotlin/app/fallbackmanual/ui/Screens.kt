@@ -167,6 +167,8 @@ fun HomeScreen(go: (String) -> Unit, bottomBar: @Composable () -> Unit) {
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
+                // The household's own emergency plan, once there is one: meeting places and numbers.
+                item { PlanHomeRow(go, Modifier.padding(Gutter).padding(top = 8.dp)) }
                 if (d.saved.isNotEmpty()) {
                     item { SectionLabel(stringResource(R.string.section_saved), Modifier.padding(Gutter)) }
                     items(d.saved, key = { "saved-" + it.id }) { a -> ArticleRow(a) { go("article/${a.id}") } }

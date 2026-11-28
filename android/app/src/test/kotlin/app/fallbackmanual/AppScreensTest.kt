@@ -260,6 +260,46 @@ class AppScreensTest {
         assertEquals(null, store.data.household)
     }
 
+    @Test
+    fun emergencyPlanAddMeetingPlaceAndContactThenFindItFromHome() {
+        val store = ApplicationProvider.getApplicationContext<FallbackApp>().preparedness
+        store.clear()
+        waitFor("EMERGENCY")
+        rule.onNodeWithText("Prepare").performClick()
+        waitFor("SET UP HOUSEHOLD")
+        rule.onNodeWithText("Emergency plan").performClick() // works without setting up the household
+        waitFor("Plan · 0 of 9 steps done")
+        shot("22-plan-empty")
+
+        rule.onNodeWithText("Add meeting place").performScrollTo().performClick()
+        waitFor("Choose a place that is familiar and easy to find.")
+        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        rule.onNodeWithText("Give it a name").assertExists() // "Where" is required
+        rule.onNode(hasSetTextAction() and hasText("Where")).performTextInput("The school gate")
+        rule.onNode(hasSetTextAction() and hasText("Instructions")).performTextInput("Wait until everyone is there")
+        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        waitFor("The school gate")
+
+        rule.onNodeWithText("Add emergency contact").performScrollTo().performClick()
+        waitFor("Add emergency contact")
+        rule.onNode(hasSetTextAction() and hasText("Name")).performTextInput("Neighbor Kari")
+        rule.onNode(hasSetTextAction() and hasText("Mobile")).performTextInput("+47 400 00 000")
+        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        waitFor("Neighbor Kari")
+        rule.onNodeWithText("+47 400 00 000").assertHasClickAction() // opens the dialer
+        rule.onNodeWithText("Plan · 1 of 9 steps done").assertExists()
+        shot("23-plan-filled")
+
+        // Back on Home, the plan is one tap away.
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithText("Home").performClick()
+        waitFor("Meet at: The school gate")
+        shot("24-home-with-plan")
+        rule.onNodeWithText("Meet at: The school gate").performClick()
+        waitFor("Neighbor Kari")
+        store.clear()
+    }
+
     @Config(qualifiers = "+night")
     @Test
     fun darkMode() {
