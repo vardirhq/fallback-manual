@@ -147,7 +147,7 @@ Users can type questions such as:
 - "Someone is shivering and confused, what do I do?"
 - "How do I signal for help with no phone reception?"
 
-The system **matches the question to one or more reviewed articles and opens them**. It can add one short, templated line of context ("This may be hypothermia."), but the steps shown are always the reviewed text.
+The system **matches the question to one or more articles of the manual and opens them**. It can add one short, templated line of context ("This may be hypothermia."), but the steps shown are always the reviewed text.
 
 If no article matches with enough confidence, the app says so plainly and offers the nearest categories. It never makes up an answer.
 
@@ -157,7 +157,7 @@ If no article matches with enough confidence, the app says so plainly and offers
 Category tiles, an emergency quick-access screen, keyword search, bookmarks. Loads instantly and must work even if the model fails to load or is not installed.
 
 **Ask (AI-assisted lookup)**
-Natural-language question → ranked reviewed articles. Available in the Full build or when the Lite build finds search alone is enough (see §6).
+Natural-language question → ranked articles. Available in the Full build or when the Lite build finds search alone is enough (see §6).
 
 There is no separate "detailed" mode that generates longer answers. A longer generated answer is not a more accurate one.
 
@@ -269,7 +269,7 @@ No custom inference runtime unless existing ones demonstrably can't meet the con
 
 Safety does not rely on a model prompt:
 
-- Only reviewed articles are ever shown as instructions.
+- Only articles from the curated, sourced manual are ever shown as instructions, each with its expert review status (see [Review and publication](../knowledge/README.md#review-and-publication)).
 - The model's output is a list of article IDs plus a confidence score, not free text.
 - Below a confidence threshold, the app says it found no match.
 - High-risk topics (bleeding, CPR, poisoning, hypothermia, carbon monoxide) have fixed shortcuts from the home screen, independent of search.

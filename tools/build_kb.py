@@ -2,7 +2,7 @@
 
 Usage:
     python -m tools.build_kb                 # development build: drafts allowed, with warnings
-    python -m tools.build_kb --release       # release build: only reviewed articles are included
+    python -m tools.build_kb --release       # release build: every article that passes the checks, with its review state
     python -m tools.build_kb --check         # validate only, write nothing
 """
 
@@ -45,7 +45,7 @@ def approved_reviewers() -> set[str]:
     return {str(r["name"]).strip() for r in reviewer_records()}
 DEFAULT_OUT = ROOT / "build" / "knowledge.db"
 
-SCHEMA_VERSION = 5  # 2: images table; 3: codes, icons, rhythm, lead; 4: emergency; 5: short_title
+SCHEMA_VERSION = 6  # 2: images table; 3: codes, icons, rhythm, lead; 4: emergency; 5: short_title; 6: review_state
 REQUIRED_FIELDS = ["id", "title", "category", "code", "status", "version", "high_risk", "license",
                    "situations", "keywords", "sources", "review"]
 REQUIRED_SECTIONS = ["When to use", "What you need", "Steps", "Warnings", "Common mistakes", "Get help"]
@@ -168,6 +168,25 @@ CODE_RE = re.compile(r"^[A-Z]{2}-\d{2}$")
 RHYTHM_FIELDS = {"bpm", "from_step", "to_step"}
 SOURCE_FIELDS = {"title", "publisher", "url", "checked"}
 REVIEW_FIELDS = {"reviewer", "date", "review_by"}
+# review.version: the article version the expert approved (set by tools/apply_review). Optional, for
+# reviews made before it existed. An edited article keeps its old review block, so the app can say
+# that an earlier version was approved ("review outdated"); it is never shown as approved.
+REVIEW_OPTIONAL = {"version"}
+
+# What the app shows about expert review (docs: knowledge/README.md, "Review and publication").
+REVIEWED, OUTDATED, AWAITING = "reviewed", "outdated", "awaiting"
+
+
+def review_state(meta: dict, today: str | None = None) -> str:
+    """reviewed: a qualified expert approved this version, and the review period has not ended.
+    outdated: an earlier version was approved, or the review period has ended.
+    awaiting: never reviewed."""
+    review = meta.get("review") if isinstance(meta.get("review"), dict) else {}
+    today = today or dt.date.today().isoformat()
+    if meta.get("status") == "reviewed":
+        by = review.get("review_by")
+        return OUTDATED if _is_date(by) and str(by) < today else REVIEWED
+    return OUTDATED if review.get("reviewer") else AWAITING
 LICENSES = {"CC-BY-4.0"}
 LIST_SECTIONS = {"What you need", "Warnings", "Common mistakes"}
 STEP_WORDS_WARN = 20   # aim for this or fewer
@@ -352,29 +371,48 @@ def validate(article: Article, report: Report, release: bool) -> None:
 
     # --- review ---------------------------------------------------------------
     review = meta.get("review") if isinstance(meta.get("review"), dict) else None
-    if has("review") and (review is None or any(k not in REVIEW_FIELDS for k in review)):
-        report.error(p, "review must contain exactly reviewer, date and review_by. Fix: copy the block from the template.")
+    if has("review") and (review is None or not REVIEW_FIELDS <= set(review) <= REVIEW_FIELDS | REVIEW_OPTIONAL):
+        report.error(p, "review must contain reviewer, date and review_by (and, once reviewed, version). "
+                        "Fix: copy the block from the template.")
         review = {}
-    if meta.get("status") == "reviewed":
+    review = review or {}
+    rv = review.get("version")
+    if rv is not None and (isinstance(rv, bool) or not isinstance(rv, int) or rv < 1):
+        report.error(p, "review.version must be the article version the expert approved, a whole number.")
+        rv = None
+    version = meta.get("version") if isinstance(meta.get("version"), int) else None
+
+    def check_reviewer() -> None:
         if not review.get("reviewer"):
-            report.error(p, "a reviewed article must name its reviewer.")
+            report.error(p, "a review must name its reviewer.")
         elif str(review["reviewer"]).strip() not in approved_reviewers():
             report.error(p, f"reviewer '{review['reviewer']}' is not in knowledge/reviewers.yaml. Fix: if you are an AI "
                             "or did not get a human expert's approval, set status: draft and set reviewer, date and "
                             "review_by to null. Only the project owner adds reviewers.")
         for f in ("date", "review_by"):
             if not _is_date(review.get(f)):
-                report.error(p, f"a reviewed article needs review.{f} as YYYY-MM-DD.")
+                report.error(p, f"a review needs review.{f} as YYYY-MM-DD.")
+
+    if meta.get("status") == "reviewed":
+        check_reviewer()
+        if rv is not None and version is not None and rv != version:
+            report.error(p, f"review.version is {rv} but the article is version {version}: an edited article is not "
+                            "reviewed. Fix: set status: draft and keep the review block as it is.")
         if _is_date(review.get("review_by")) and str(review["review_by"]) < dt.date.today().isoformat():
-            report.warn(p, f"review is overdue (review_by {review['review_by']})")
-    else:
-        if any(review.get(f) is not None for f in REVIEW_FIELDS):
-            report.error(p, "a draft must have reviewer, date and review_by set to null. "
-                            "Only a human reviewer fills these in, together with status: reviewed.")
-        if release:
-            report.warn(p, "draft: left out of this release build until a human expert reviews it")
+            report.warn(p, f"review outdated: the review period ended on {review['review_by']}")
+    elif any(review.get(f) is not None for f in REVIEW_FIELDS):
+        # An edited article that an expert approved before: kept, so the app can say "review outdated".
+        check_reviewer()
+        if rv is None or version is None or rv >= version:
+            report.error(p, "a draft with a review block must be a later version than the one reviewed "
+                            "(review.version lower than version). Fix: if no expert ever approved this article, "
+                            "set reviewer, date and review_by to null and remove review.version.")
         else:
-            report.warn(p, "draft: not reviewed")
+            report.warn(p, f"review outdated: version {rv} was reviewed, this is version {version}")
+    else:
+        if rv is not None:
+            report.error(p, "review.version is only set together with a reviewer.")
+        report.warn(p, "awaiting expert review")
 
     # --- body -----------------------------------------------------------------
     validate_body(article, report)
@@ -713,8 +751,8 @@ def load_translations(articles_dir: Path, originals: list[Article], report: Repo
         merged = {k: english.meta[k] for k in INHERITED_FIELDS if k in english.meta}
         merged.update({k: v for k, v in meta.items() if k not in ("lang", "translation_of") and k not in INHERITED_FIELDS})
         art = Article(path, merged, body, split_sections(body), lang=lang, translation_of=tof)
-        # Drafts are fine: in a release build a translation that isn't reviewed is left out and the
-        # English article is shown instead, so it never blocks a release.
+        # Drafts are fine: a translation ships with its own review state, like any article. One that is
+        # out of date is left out and the English article is shown instead, so it never blocks a release.
         validate(art, report, release=False)
         for m in ANY_LINK_RE.finditer(body):
             target = m.group(2)
@@ -746,21 +784,12 @@ def load_translations(articles_dir: Path, originals: list[Article], report: Repo
 
 
 def current_translations(originals: list[Article], translations: list[Article], lang: str,
-                         release: bool) -> list[Article]:
-    """The articles for one language: the translation where it is up to date (and reviewed, in a
-    release build), the English article otherwise."""
+                         release: bool = False) -> list[Article]:
+    """The articles for one language: the translation where it is up to date with the English
+    article, the English article otherwise. Each carries its own review state."""
     version = {a.id: a.meta.get("version") for a in originals}
-    use = {t.id: t for t in translations if t.lang == lang and t.translation_of == version.get(t.id)
-           and (not release or t.meta.get("status") == "reviewed")}
+    use = {t.id: t for t in translations if t.lang == lang and t.translation_of == version.get(t.id)}
     return [use.get(a.id, a) for a in originals]
-
-
-def releasable(articles: list[Article]) -> list[Article]:
-    """The articles a release build ships: reviewed ones only. Links to articles that are left out
-    become plain text, so a reader never follows a link to an article that isn't there."""
-    kept = [a for a in articles if a.meta.get("status") == "reviewed"]
-    ids = {a.id for a in kept}
-    return [unlink_missing(a, ids) for a in kept]
 
 
 def unlink_missing(article: Article, ids: set[str]) -> Article:
@@ -848,6 +877,8 @@ def write_db(articles: list[Article], synonyms: list[list[str]], out: Path, rele
             reviewer TEXT,
             review_date TEXT,
             review_by TEXT,
+            review_state TEXT NOT NULL,
+            reviewed_version INTEGER,
             diagrams_needed TEXT NOT NULL,
             code TEXT NOT NULL,
             icon TEXT,
@@ -896,11 +927,15 @@ def write_db(articles: list[Article], synonyms: list[list[str]], out: Path, rele
             int(m.get("emergency") is True), m.get("short_title"), m["license"], a.body,
             json.dumps(m["situations"]), json.dumps(m["keywords"]),
             _opt_str(review.get("reviewer")), _opt_str(review.get("date")), _opt_str(review.get("review_by")),
+            # Without the date check: the app compares review_by with the phone's own date, so a review
+            # period that ends after this build still shows as "review outdated".
+            review_state(m, today="0000-00-00"),
+            review.get("version") if m["status"] == "reviewed" or review.get("reviewer") else None,
             json.dumps(m.get("diagrams_needed") or []),
             m["code"], m.get("icon") or cat_icon.get(m["category"]), m["situations"][0],
             *((m["rhythm"]["bpm"], m["rhythm"]["from_step"], m["rhythm"]["to_step"]) if m.get("rhythm") else (None, None, None)),
         )
-        con.execute("INSERT INTO articles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", row)
+        con.execute("INSERT INTO articles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", row)
         for i, src in enumerate(m["sources"]):
             con.execute("INSERT INTO sources VALUES (?,?,?,?,?,?)",
                         (m["id"], i, src["title"], src["publisher"], _opt_str(src.get("url")),
@@ -980,14 +1015,11 @@ def build(out: Path = DEFAULT_OUT, release: bool = False, check_only: bool = Fal
             sw, syn = lang_file(stopwords_file, lang), lang_file(synonyms_file, lang)
             extra[lang] = (load_stopwords(sw) if sw.exists() else [], load_synonyms(syn, report) if syn.exists() else [])
     if release:
-        shipped = releasable(articles)
-        if not shipped and articles:
-            report.error(articles_dir, "no article is reviewed yet, so a release build would be empty. "
-                                       "Fix: have a human expert review at least one article first.")
-        else:
-            report.warn(articles_dir, f"release build: {len(shipped)} of {len(articles)} articles are reviewed "
-                                      "and included; the rest are left out until they are reviewed")
-        articles = shipped
+        # Publication policy: every article that passes the checks ships, high-risk included, and the
+        # app shows each one's review state. Expert review improves articles; it does not gate them.
+        states = [review_state(a.meta) for a in articles]
+        report.warn(articles_dir, f"release build: {len(articles)} articles; {states.count(REVIEWED)} expert-reviewed, "
+                                  f"{states.count(OUTDATED)} review outdated, {states.count(AWAITING)} awaiting expert review")
     if not report.errors and not check_only:
         write_db(articles, synonyms, out, release, categories, stopwords, images, icons)
         # Every other language: its translations, English where there is none, and its own search
@@ -1002,7 +1034,7 @@ def build(out: Path = DEFAULT_OUT, release: bool = False, check_only: bool = Fal
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--release", action="store_true", help="ship only reviewed articles")
+    ap.add_argument("--release", action="store_true", help="a release build (every article that passes the checks)")
     ap.add_argument("--check", action="store_true", help="validate only")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--quiet", action="store_true", help="hide warnings")

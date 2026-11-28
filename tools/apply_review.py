@@ -15,8 +15,8 @@ A sign-off is applied only if:
 - the article has not changed since the reviewer read it (same version and fingerprint),
 - the reviewer approved it and confirmed every source.
 
-Applying sets the article (or translation) to status: reviewed, fills in review.reviewer, date and
-review_by, and marks every source checked. A sign-off that asks for changes is not applied: its
+Applying sets the article (or translation) to status: reviewed, fills in review.reviewer, date,
+review_by and version (the version approved), and marks every source checked. A sign-off that asks for changes is not applied: its
 comments are printed so they can be worked into the article, which then needs a new review.
 
 AI agents must never run this tool. Only the project owner does, with a sign-off a human sent them.
@@ -163,11 +163,17 @@ def apply(article: build_kb.Article, review: dict) -> str:
     head, n = re.subn(r"^status: draft$", "status: reviewed", head, count=1, flags=re.M)
     if n != 1:
         raise Refused(f"{build_kb._rel(article.path)} is not a draft with a 'status: draft' line.")
+    # The review block may be empty (never reviewed) or hold an earlier version's approval: replaced.
     for key in ("reviewer", "date", "review_by"):
         value = yaml.safe_dump(review[key], default_style='"').strip() if key == "reviewer" else review[key]
-        head, n = re.subn(rf"^(  {key}:) null$", rf"\g<1> {value}", head, count=1, flags=re.M)
+        head, n = re.subn(rf"^(  {key}:) .*$", lambda m: f"{m.group(1)} {value}", head, count=1, flags=re.M)
         if n != 1:
-            raise Refused(f"{build_kb._rel(article.path)}: could not find 'review: {key}: null' to fill in.")
+            raise Refused(f"{build_kb._rel(article.path)}: could not find 'review: {key}:' to fill in.")
+    # Which version the expert approved, so a later edit shows as "review outdated", never as approved.
+    version = article.meta.get("version")
+    head, n = re.subn(r"^(  version:) .*$", rf"\g<1> {version}", head, count=1, flags=re.M)
+    if n == 0:
+        head = re.sub(r"^(  review_by: .*)$", rf"\1\n  version: {version}", head, count=1, flags=re.M)
     head = re.sub(r"^(\s+checked:) false$", r"\1 true", head, flags=re.M)
     return head + rest
 

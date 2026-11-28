@@ -65,6 +65,8 @@ def test_approved_signoff_marks_the_article_reviewed(manual, tmp_path):
     assert "status: reviewed" in text
     assert f'reviewer: "{REVIEWER}"' in text and "date: 2026-11-19" in text and "review_by: 2027-11-19" in text
     assert "checked: false" not in text
+    version = apply_review.find_article("cpr", "en").meta["version"]
+    assert apply_review.find_article("cpr", "en").meta["review"]["version"] == version  # the version approved
     # The result is a valid reviewed article.
     report = build_kb.Report()
     build_kb.load_articles(build_kb.ARTICLES_DIR, report, release=True)
@@ -206,3 +208,24 @@ def test_email_button_only_with_a_review_address(tmp_path, monkeypatch):
     review_pack.build_pack(tmp_path / "with", only={"cpr"})
     page = (tmp_path / "with" / "cpr.html").read_text()
     assert "Send review by email" in page and "reviews@example.org" in page
+
+
+def test_edit_after_review_shows_outdated_then_a_new_review_replaces_it(manual, tmp_path):
+    """The edit workflow: status back to draft and version + 1, the old review block kept."""
+    assert apply_review.main([str(write(tmp_path, signoff()))]) == 0
+    path = manual / "cpr.md"
+    text = path.read_text()
+    v = apply_review.find_article("cpr", "en").meta["version"]
+    text = text.replace("status: reviewed", "status: draft").replace(f"\nversion: {v}\n", f"\nversion: {v + 1}\n")
+    text = text.replace("checked: true", "checked: false").replace("## Steps\n\n1. ", "## Steps\n\n1. First, ", 1)
+    path.write_text(text)
+    edited = apply_review.find_article("cpr", "en")
+    assert build_kb.review_state(edited.meta) == "outdated"
+    report = build_kb.Report()
+    build_kb.load_articles(build_kb.ARTICLES_DIR, report, release=True)
+    assert not [e for e in report.errors if "cpr.md" in e]
+    # A new sign-off for the new version replaces the old approval.
+    assert apply_review.main([str(write(tmp_path, signoff(date="2026-12-01")))]) == 0
+    again = apply_review.find_article("cpr", "en").meta
+    assert again["status"] == "reviewed" and again["review"]["version"] == v + 1
+    assert str(again["review"]["date"]) == "2026-12-01"

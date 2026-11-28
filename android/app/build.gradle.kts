@@ -18,6 +18,11 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        // "Report a problem" by email: the address to send to, e.g. -PreportEmail=reports@example.org.
+        // Empty (the default) hides the email option; reporting on GitHub is always offered.
+        val reportEmail = providers.gradleProperty("reportEmail").orElse("").get()
+        require(reportEmail.isEmpty() || Regex("^[^@\\s\"]+@[^@\\s\"]+\\.[^@\\s\"]+$").matches(reportEmail)) { "reportEmail is not an email address" }
+        buildConfigField("String", "REPORT_EMAIL", "\"$reportEmail\"")
     }
 
     // Public test key for repeatable debug installs. Never use it to sign releases.
@@ -60,7 +65,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
@@ -116,10 +121,9 @@ tasks.withType<Test>().configureEach {
 
 /**
  * Compiles knowledge/ into knowledge.db with tools/build_kb.py and adds it to the APK's assets.
- * Release builds pass --release: only articles a human expert has reviewed are included, links
- * to the rest become plain text, and the build fails while no article is reviewed. To build a
- * release-type APK with all draft content (for testing only), pass -PallowDrafts=true; the app
- * then shows its development-build warning.
+ * Release builds pass --release: every article that passes the checks is included, each with its
+ * review state (knowledge/README.md, "Review and publication"), and the app hides its
+ * development-build note.
  */
 abstract class BuildKnowledgeDb : DefaultTask() {
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -150,7 +154,6 @@ abstract class BuildKnowledgeDb : DefaultTask() {
 }
 
 val repoRoot = rootProject.layout.projectDirectory.dir("..")
-val allowDrafts = providers.gradleProperty("allowDrafts").map { it.toBoolean() }.orElse(false)
 
 androidComponents {
     onVariants { variant: ApplicationVariant ->
@@ -158,7 +161,7 @@ androidComponents {
         val task = tasks.register<BuildKnowledgeDb>("buildKnowledgeDb$name") {
             knowledgeDir.set(repoRoot.dir("knowledge"))
             toolsDir.set(repoRoot.dir("tools"))
-            release.set(allowDrafts.map { !it && variant.buildType == "release" })
+            release.set(variant.buildType == "release")
         }
         variant.sources.assets?.addGeneratedSourceDirectory(task, BuildKnowledgeDb::outputDir)
     }

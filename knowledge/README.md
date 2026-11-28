@@ -6,9 +6,21 @@ Articles live in `articles/<category>/<id>.md`. Each file is Markdown with a YAM
 
 ## Status of the current content
 
-**Every article here is an unreviewed draft.** They were written to exercise the pipeline and search, from widely published first-aid and preparedness guidance, but no qualified person has checked them. Their sources are listed by title and publisher only and have not yet been checked against the originals (`checked: false`).
+**No article here has been reviewed by an expert yet.** Each is written from the official sources it cites and passes the automated checks, but no qualified person has checked it, and its sources have not yet been compared with the originals (`checked: false`). The app says so on every article ("Awaiting expert review").
 
-A release build (`--release`) refuses to include any article that isn't `status: reviewed`.
+## Review and publication
+
+Fallback Manual publishes source-based guidance and is open about how far each article has been checked. Expert review is an ongoing way to improve articles, not a condition for publishing them.
+
+- **Publication.** A release build (`--release`) includes every article that passes `tools.check`: the editorial rules, the sourcing rules (two publishers for high-risk articles) and the automated validation. High-risk articles are included on the same terms; this is the project owner's decision, made instead of assessing each high-risk article individually before publication.
+- **Three review states**, shown on every article, in its list rows, in step-by-step mode and (as a count) on the home screen:
+  - *Expert reviewed*: a qualified reviewer listed in `reviewers.yaml` approved this version, in this language, and the review period (`review_by`) has not ended.
+  - *Review outdated*: an earlier version was approved and the article has changed since, or the review period has ended. The app compares `review_by` with the phone's date.
+  - *Awaiting expert review*: never reviewed.
+- **High risk is separate from review state.** `high_risk` sets the sourcing rules; it says nothing about review.
+- **An approval covers one version in one language.** `tools/apply_review` records the version approved (`review.version`). Editing an article sets it back to `status: draft` and raises its version, but keeps the review block, so the app can say which version was approved. A draft is never shown as reviewed.
+- **Reporting problems.** Every article and the About screen have "Report a problem": a pre-filled GitHub issue opened in the browser, or an email when the app is built with `-PreportEmail=<address>`. The app itself has no network access.
+- **Priorities for review:** high-risk articles and the home screen's emergency topics first.
 
 ## Front matter
 
@@ -30,10 +42,11 @@ sources:
     publisher: Example Org
     url: null                   # optional
     checked: false              # true once someone has compared the article with this source
-review:                         # required when status is reviewed
-  reviewer: null                # name and qualification
+review:                         # filled in by tools/apply_review, never by hand
+  reviewer: null                # name, as in reviewers.yaml
   date: null                    # YYYY-MM-DD
-  review_by: null               # YYYY-MM-DD; after this the app flags the article as overdue
+  review_by: null               # YYYY-MM-DD; after this the app shows "Review outdated"
+  # version: 3                  # the version approved; kept after an edit, so the app shows "Review outdated"
 ```
 
 ## Body

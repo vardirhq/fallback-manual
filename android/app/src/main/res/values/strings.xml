@@ -14,8 +14,6 @@
     <string name="unknown">unknown</string>
     <string name="article_not_found">Article \"%1$s\" was not found.</string>
     <string name="load_failed">The manual could not be loaded</string>
-    <string name="draft_strip">Draft content · not yet reviewed</string>
-    <string name="row_draft">draft</string>
     <plurals name="category_articles">
         <item quantity="one">%1$d article</item>
         <item quantity="other">%1$d articles</item>
@@ -44,7 +42,6 @@
     <!-- Article -->
     <string name="save_article">Save article</string>
     <string name="remove_from_saved">Remove from saved</string>
-    <string name="chip_draft">Draft · not reviewed</string>
     <plurals name="chip_steps">
         <item quantity="one">%1$d step · v%2$d</item>
         <item quantity="other">%1$d steps · v%2$d</item>
@@ -62,8 +59,6 @@
     <string name="source_external_message">Fallback Manual does not access the internet. This link opens a separate browser app, which needs an internet connection to load the source.</string>
     <string name="source_external_open">Open website</string>
     <string name="source_external_cancel">Cancel</string>
-    <string name="reviewed_by">Reviewed by %1$s on %2$s</string>
-    <string name="not_reviewed">Not reviewed</string>
     <!-- Article code · version number · review status · license -->
     <string name="article_meta">%1$s · version %2$d · %3$s · %4$s</string>
 
@@ -105,7 +100,7 @@
     <string name="best_match_lead">For when %1$s.</string>
     <string name="matched">Matched: %1$s</string>
     <string name="also_related">Also related</string>
-    <string name="no_match_title">No reviewed article matches this question</string>
+    <string name="no_match_title">No article matches this question</string>
     <string name="no_match_body">Try other words, or browse the manual.</string>
     <string name="closest">Closest (may not be relevant)</string>
     <string name="not_what_you_need">Not what you need?</string>
@@ -475,4 +470,33 @@
     </plurals>
     <string name="prep_official_list">Official list: %1$s</string>
     <string name="plan_card_note">Where to meet, and how to reach each other</string>
+
+    <!-- Review status (knowledge/README.md, "Review and publication") -->
+    <string name="review_reviewed">Expert reviewed</string>
+    <string name="review_outdated">Review outdated</string>
+    <string name="review_awaiting">Awaiting expert review</string>
+    <string name="review_details">Show review details</string>
+    <string name="review_detail_reviewed">%1$s, a qualified reviewer, approved this version on %2$s. It is due to be reviewed again by %3$s.</string>
+    <string name="review_detail_changed">%2$s approved version %1$d on %3$s. The article has changed since (this is version %4$d) and awaits a new review.</string>
+    <string name="review_detail_expired">%1$s approved this version on %2$s. The review period ended on %3$s, so it awaits a new review.</string>
+    <string name="review_detail_awaiting">Written from the sources below and checked automatically. No independent expert has reviewed it yet.</string>
+    <string name="review_explain_sources">Source-based: every instruction comes from the official sources listed with the article, such as health authorities and the Red Cross.</string>
+    <string name="review_explain_checks">Automatically checked: before each release, a program checks the format, the sources, the links and the writing rules. It cannot tell whether the advice is right.</string>
+    <string name="review_explain_expert">Expert reviewed: a qualified person in the field has read this version against its sources and approved it.</string>
+    <string name="sources">Sources</string>
+    <plurals name="review_strip">
+        <item quantity="one">%1$d article not yet reviewed by an expert</item>
+        <item quantity="other">%1$d articles not yet reviewed by an expert</item>
+    </plurals>
+    <string name="build_development_strip">Development build</string>
+    <string name="about_review">How articles are checked</string>
+    <string name="about_review_body">Every article is written from cited official sources and passes automated checks before it is included. Expert review is ongoing, and each article shows whether a qualified expert has approved it.</string>
+    <string name="about_review_states">Each article shows one of three statuses: Expert reviewed; Review outdated, when the article has changed or the review period has ended; or Awaiting expert review.</string>
+    <string name="report_problem">Report a problem</string>
+    <string name="report_title">Report a problem</string>
+    <string name="report_body_github">This opens a pre-filled report on GitHub in your browser. It needs an internet connection; Fallback Manual itself stays offline.</string>
+    <string name="report_body_both">Send a pre-filled report on GitHub (opens your browser) or by email (opens your mail app). Either needs a connection; Fallback Manual itself stays offline.</string>
+    <string name="report_github">Report on GitHub</string>
+    <string name="report_email">Send by email</string>
+    <string name="report_template">What is wrong, and where in the article?</string>
 </resources>

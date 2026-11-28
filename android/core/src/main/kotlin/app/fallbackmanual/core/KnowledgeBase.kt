@@ -48,8 +48,9 @@ class KnowledgeBase private constructor(private val connection: SQLiteConnection
     fun summary(id: String): ArticleSummary? = summaries("WHERE a.id = ?", id).firstOrNull()
 
     fun article(id: String): Article? = query(
-        "SELECT a.id, a.title, a.category, a.status, a.version, a.high_risk, a.license, a.body_md, a.reviewer, " +
-            "a.review_date, a.review_by, a.code, i.path, a.rhythm_bpm, a.rhythm_from, a.rhythm_to, c.title, a.emergency " +
+        "SELECT a.id, a.title, a.category, a.review_state, a.version, a.high_risk, a.license, a.body_md, a.reviewer, " +
+            "a.review_date, a.review_by, a.code, i.path, a.rhythm_bpm, a.rhythm_from, a.rhythm_to, c.title, a.emergency, " +
+            "a.reviewed_version " +
             "FROM articles a LEFT JOIN icons i ON i.name = a.icon LEFT JOIN categories c ON c.id = a.category " +
             "WHERE a.id = ?",
         id,
@@ -59,14 +60,14 @@ class KnowledgeBase private constructor(private val connection: SQLiteConnection
             title = it.getText(1),
             category = it.getText(2),
             categoryTitle = it.textOrNull(16) ?: it.getText(2),
-            reviewed = it.getText(3) == "reviewed",
+            reviewState = ReviewState.of(it.getText(3), it.textOrNull(10)),
             version = it.getLong(4).toInt(),
             highRisk = it.getLong(5) != 0L,
             emergency = it.getLong(17) != 0L,
             license = it.getText(6),
             bodyMarkdown = it.getText(7),
             sources = emptyList(),
-            review = Review(it.textOrNull(8), it.textOrNull(9), it.textOrNull(10)),
+            review = Review(it.textOrNull(8), it.textOrNull(9), it.textOrNull(10), if (it.isNull(18)) null else it.getLong(18).toInt()),
             code = it.getText(11),
             iconPath = it.textOrNull(12),
             rhythm = if (it.isNull(13)) null else Rhythm(it.getLong(13).toInt(), it.getLong(14).toInt(), it.getLong(15).toInt()),
@@ -82,16 +83,20 @@ class KnowledgeBase private constructor(private val connection: SQLiteConnection
         "SELECT mime, data, license, creator, source FROM images WHERE id = ?", id,
     ) { ArticleImage(id, it.getText(0), it.getBlob(1), it.getText(2), it.getText(3), it.getText(4)) }.firstOrNull()
 
+    /** How many articles are not approved by an expert in their current version (review period ignored). */
+    fun notExpertReviewed(): Int =
+        query("SELECT count(*) FROM articles WHERE review_state != 'reviewed'") { it.getLong(0).toInt() }.first()
+
     fun categoryTitle(id: String): String =
         query("SELECT title FROM categories WHERE id = ?", id) { it.getText(0) }.firstOrNull() ?: id
 
     private fun summaries(where: String, vararg args: String): List<ArticleSummary> = query(
-        "SELECT a.id, a.title, a.category, a.high_risk, a.status, a.code, i.path, a.lead, a.short_title " +
+        "SELECT a.id, a.title, a.category, a.high_risk, a.review_state, a.code, i.path, a.lead, a.short_title, a.review_by " +
             "FROM articles a LEFT JOIN icons i ON i.name = a.icon $where",
         *args,
     ) {
         ArticleSummary(
-            it.getText(0), it.getText(1), it.getText(2), it.getLong(3) != 0L, it.getText(4) == "reviewed",
+            it.getText(0), it.getText(1), it.getText(2), it.getLong(3) != 0L, ReviewState.of(it.getText(4), it.textOrNull(9)),
             it.getText(5), it.textOrNull(6), it.getText(7), it.textOrNull(8),
         )
     }
@@ -102,7 +107,7 @@ class KnowledgeBase private constructor(private val connection: SQLiteConnection
     override fun close() = connection.close()
 
     companion object {
-        const val SUPPORTED_SCHEMA = 5
+        const val SUPPORTED_SCHEMA = 6
 
         fun open(path: String): KnowledgeBase =
             KnowledgeBase(BundledSQLiteDriver().open(path, SQLITE_OPEN_READONLY))

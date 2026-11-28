@@ -30,6 +30,7 @@ from pathlib import Path
 from tools import build_kb
 
 DEFAULT_OUT = build_kb.ROOT / "build" / "review"
+STATE_LABELS = {"reviewed": "Expert reviewed", "outdated": "Review outdated", "awaiting": "Awaiting expert review"}
 
 CHECKLIST = [
     "Every instruction, number, time and amount matches the listed sources.",
@@ -251,15 +252,19 @@ def article_page(a: build_kb.Article, english: build_kb.Article | None, ids: set
     if m.get("emergency"):
         tags.append('<span class="tag risk">ON HOME SCREEN</span>')
     status = m.get("status")
-    tags.append(f'<span class="tag{" reviewed" if status == "reviewed" else ""}">{html.escape(str(status)).upper()}</span>')
+    state = build_kb.review_state(m)
+    tags.append(f'<span class="tag{" reviewed" if state == "reviewed" else ""}">{STATE_LABELS[state].upper()}</span>')
     lang_name = build_kb.LANGUAGES[lang]["name"]
     meta_line = f'{html.escape(str(m.get("code", "")))} · version {m.get("version")} · {lang_name}'
     if english is not None:
         meta_line += (f' · translation of the English version {a.translation_of} '
                       f'(<a href="{page_name(a.id, "en")}">open the English article</a>)')
+    r = m.get("review") or {}
     if status == "reviewed":
-        r = m.get("review") or {}
         meta_line += f' · reviewed by {html.escape(str(r.get("reviewer")))} on {r.get("date")}'
+    elif r.get("reviewer"):
+        meta_line += (f' · version {r.get("version")} was reviewed by {html.escape(str(r.get("reviewer")))} '
+                      f'on {r.get("date")}; this version needs a new review')
 
     sources_html = []
     for i, s in enumerate(m.get("sources") or []):
@@ -337,7 +342,7 @@ def index_page(entries: list[tuple[build_kb.Article, build_kb.Article | None]]) 
         rows.append(
             f'<tr><td>{html.escape(str(m.get("code")))}</td>'
             f'<td><a href="{page_name(a.id, a.lang)}">{html.escape(str(m.get("title")))}</a></td>'
-            f'<td>{build_kb.LANGUAGES[a.lang]["name"]}</td><td>{risk}</td><td>{html.escape(str(m.get("status")))}</td></tr>')
+            f'<td>{build_kb.LANGUAGES[a.lang]["name"]}</td><td>{risk}</td><td>{STATE_LABELS[build_kb.review_state(m)]}</td></tr>')
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">

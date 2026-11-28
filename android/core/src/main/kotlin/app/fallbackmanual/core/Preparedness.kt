@@ -58,7 +58,7 @@ data class Supply(
 /** A line of an official supply checklist. Its text is in the app's strings ("prep_item_<id>"). */
 data class ChecklistItem(
     val id: String,
-    /** Articles that help with this item, by id. Missing ones (e.g. drafts in a release build) are skipped. */
+    /** Articles that help with this item, by id. Any this copy of the manual lacks are skipped. */
     val articles: List<String> = emptyList(),
     val appliesTo: (Household) -> Boolean = { true },
 )

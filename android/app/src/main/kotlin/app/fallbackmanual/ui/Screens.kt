@@ -122,12 +122,14 @@ private data class HomeData(
     val emergency: List<ArticleSummary>,
     val categories: List<Category>,
     val saved: List<ArticleSummary>,
+    /** Articles not approved by an expert in their current version. */
+    val notReviewed: Int,
 )
 
 @Composable
 fun HomeScreen(go: (String) -> Unit, bottomBar: @Composable () -> Unit) {
     val ids = LocalBookmarks.current.ids
-    val data = load(ids) { kb -> HomeData(kb.info.releaseBuild, kb.emergencyArticles(), kb.categories(), kb.summaries(ids)) }
+    val data = load(ids) { kb -> HomeData(kb.info.releaseBuild, kb.emergencyArticles(), kb.categories(), kb.summaries(ids), kb.notExpertReviewed()) }
     val list = rememberLazyListState()
     val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
     Scaffold(containerColor = fm.bg, bottomBar = bottomBar) { pad ->
@@ -149,7 +151,10 @@ fun HomeScreen(go: (String) -> Unit, bottomBar: @Composable () -> Unit) {
                         }
                     }
                 }
-                if (!d.release) item { DraftStrip(Modifier.padding(Gutter).padding(top = 4.dp)) }
+                // How much of the manual awaits expert review, and whether this is a development build.
+                if (!d.release || d.notReviewed > 0) item {
+                    ReviewStrip(d.release, d.notReviewed, Modifier.padding(Gutter).padding(top = 4.dp)) { go("about") }
+                }
                 item {
                     Column(Modifier.padding(Gutter).padding(top = 18.dp)) {
                         Text(stringResource(R.string.home_question), style = MaterialTheme.typography.headlineLarge, color = fm.ink,
@@ -267,7 +272,8 @@ fun ArticleContent(a: Article, onLink: (String) -> Unit, modifier: Modifier = Mo
         Text(a.title, style = MaterialTheme.typography.displaySmall, color = fm.ink,
             modifier = Modifier.semantics { heading() })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (!a.reviewed) Chip(stringResource(R.string.chip_draft), fm.draftBg, fm.draftInk)
+            // Always shown, in every build: whether an expert has approved this version (tap for details).
+            ReviewChip(a.reviewState) { sourcesOpen = true }
             Chip(pluralStringResource(R.plurals.chip_steps, steps, steps, a.version), fm.chipBg, fm.chipInk)
         }
         // Only for act-now topics: a high-risk article about preparing (generators, water) has no one to call yet.
@@ -288,6 +294,11 @@ fun ArticleContent(a: Article, onLink: (String) -> Unit, modifier: Modifier = Mo
                 contentDescription = null, tint = fm.forest, modifier = Modifier.size(20.dp))
         }
         if (sourcesOpen) {
+            Text(reviewLabel(a.reviewState), style = MaterialTheme.typography.titleMedium, color = fm.ink)
+            ReviewDetails(a)
+            ReviewExplainer()
+            Text(stringResource(R.string.sources), style = MaterialTheme.typography.titleMedium, color = fm.ink,
+                modifier = Modifier.padding(top = 8.dp))
             a.sources.forEach { s ->
                 Text(
                     stringResource(if (s.checked) R.string.source_line else R.string.source_line_unchecked, s.title, s.publisher),
@@ -305,10 +316,9 @@ fun ArticleContent(a: Article, onLink: (String) -> Unit, modifier: Modifier = Mo
                     )
                 }
             }
-            val reviewed = a.review.reviewer?.let { stringResource(R.string.reviewed_by, it, a.review.date ?: "") }
-                ?: stringResource(R.string.not_reviewed)
-            Text(stringResource(R.string.article_meta, a.code, a.version, reviewed, a.license),
+            Text(stringResource(R.string.article_meta, a.code, a.version, reviewLabel(a.reviewState), a.license),
                 style = MaterialTheme.typography.labelSmall, color = fm.muted)
+            ReportProblem(a)
         }
     }
     sourceToOpen?.let { url ->
@@ -475,6 +485,11 @@ fun AboutScreen(back: () -> Unit) {
                     stringResource(R.string.about_offline),
                     style = MaterialTheme.typography.bodyLarge, color = fm.ink,
                 )
+                SectionTitle(stringResource(R.string.about_review))
+                Text(stringResource(R.string.about_review_body), style = MaterialTheme.typography.bodyMedium, color = fm.ink)
+                ReviewExplainer()
+                Text(stringResource(R.string.about_review_states), style = MaterialTheme.typography.bodyMedium, color = fm.ink)
+                ReportProblem(null)
                 SectionTitle(stringResource(R.string.about_fingerprint))
                 Text(LocalSharing.current.signingFingerprint() ?: stringResource(R.string.unavailable), style = MaterialTheme.typography.labelSmall, color = fm.ink)
                 Text(
