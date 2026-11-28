@@ -113,6 +113,8 @@ val buildFixtureDb by tasks.registering(Exec::class) {
 
 tasks.withType<Test>().configureEach {
     dependsOn(extractSqliteNative, buildFixtureDb)
+    // Print the whole failure (e.g. which text a screen test waited for), not just its class, in CI logs.
+    testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     systemProperty("fixture.db", layout.buildDirectory.file("fixture/knowledge.db").get().asFile.absolutePath)
     systemProperty("java.library.path", layout.buildDirectory.dir("sqlite-native").get().asFile.absolutePath)
     systemProperty("roborazzi.test.record", "true")

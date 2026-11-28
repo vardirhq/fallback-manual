@@ -52,6 +52,9 @@ class AppScreensTest {
 
     private fun waitFor(text: String) = rule.waitUntilAtLeastOneExists(hasText(text, substring = true), 30_000)
 
+    /** Waits until a screen has gone: text that only the screen being left shows. */
+    private fun waitGone(text: String) = rule.waitUntilDoesNotExist(hasText(text, substring = true), 30_000)
+
     @Test
     fun homeShowsEmergencyTilesAndCategories() {
         waitFor("Emergency")
@@ -243,13 +246,15 @@ class AppScreensTest {
         rule.onNode(hasSetTextAction() and hasText("Liters")).performTextInput("30")
         rule.onNode(hasSetTextAction() and hasText("Best before", substring = true)).performTextInput("2020-01-01")
         rule.onNodeWithText("Save").performScrollTo().performClick()
+        waitGone("What is it?") // the editor has closed: "Water bottles" is also in its own text field
         waitFor("Water bottles")
         rule.onNodeWithText("expired 2020-01-01", substring = true).assertExists()
         rule.onNodeWithText("Water bottles").performClick()
         waitFor("Edit supply")
         rule.onNode(hasSetTextAction() and hasText("2020-01-01")).performTextReplacement("2099-01-01")
         rule.onNodeWithText("Save").performScrollTo().performClick()
-        waitFor("Water bottles")
+        waitGone("Edit supply")
+        waitFor("Add supply") // back on the supplies list
         rule.onNodeWithContentDescription("Back").performClick()
 
         waitFor("30 L of 60 L")
@@ -262,14 +267,17 @@ class AppScreensTest {
         assertEquals(setOf("no_dab_radio"), store.data.ticked)
         shot("21-prepare-checklist")
         rule.onNodeWithContentDescription("Back").performClick()
-
+        waitGone("DAB radio") // the checklist has closed
+        waitFor("How these numbers are worked out")
         rule.onNodeWithText("How these numbers are worked out").performScrollTo()
         rule.waitForIdle() // let the scroll settle before tapping
         rule.onNodeWithText("How these numbers are worked out").performClick()
         waitFor("How this works")
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Delete all preparedness data"))
         rule.onNodeWithText("Delete all preparedness data").performClick()
+        rule.waitUntilExactlyOneExists(hasText("Delete"), 30_000) // the confirmation dialog's button
         rule.onNodeWithText("Delete").performClick()
+        rule.waitUntil(30_000) { store.data.household == null }
         rule.onNodeWithContentDescription("Back").performClick()
         waitFor("Set up household")
         assertEquals(null, store.data.household)
