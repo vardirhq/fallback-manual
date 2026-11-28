@@ -167,11 +167,17 @@ fun Chip(text: String, bg: Color, ink: Color) {
     )
 }
 
+/** The home screen's note on review status. Tapping it explains what the statuses mean (About). */
 @Composable
-fun DraftStrip(modifier: Modifier = Modifier) {
+fun ReviewStrip(release: Boolean, notReviewed: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val parts = listOfNotNull(
+        if (!release) stringResource(R.string.build_development_strip) else null,
+        if (notReviewed > 0) pluralStringResource(R.plurals.review_strip, notReviewed, notReviewed) else null,
+    )
     Text(
-        stringResource(R.string.draft_strip), style = MaterialTheme.typography.labelSmall, color = fm.draftInk,
+        parts.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = fm.draftInk,
         modifier = modifier.clip(RoundedCornerShape(8.dp)).background(fm.draftBg)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
@@ -246,7 +252,7 @@ fun ArticleRow(a: ArticleSummary, supporting: String? = null, onClick: () -> Uni
         IconBox(a.iconPath, a.highRisk)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(a.title, style = MaterialTheme.typography.titleMedium, color = fm.ink)
-            val bits = listOfNotNull(a.code, supporting, if (!a.reviewed) stringResource(R.string.row_draft) else null)
+            val bits = listOfNotNull(a.code, supporting, reviewLabel(a.reviewState))
             Text(bits.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = fm.muted,
                 modifier = Modifier.padding(top = 2.dp))
         }

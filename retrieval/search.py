@@ -12,7 +12,7 @@ The algorithm is kept simple and deterministic so it can be ported to Kotlin unc
    contains (full credit in title/situations/keywords, half credit in the body only).
 6. The answer is *confident* only if the best article's coverage reaches the threshold
    (0.6), or a lower one (0.4) when a synonym-group concept hit its title, situations or
-   keywords. Otherwise the app must say that no reviewed article matched.
+   keywords. Otherwise the app must say that no article matched.
 
 Usage:
     python -m retrieval.search "someone is shivering and talking nonsense"
@@ -244,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Corrected: " + ", ".join(f"{a} → {b}" for a, b in r.corrections.items()))
     print("Concepts:  " + (", ".join(c.words for c in r.concepts) or "(none)"))
     if not r.confident:
-        print("\nNo reviewed article matches this question well enough.")
+        print("\nNo article matches this question well enough.")
         if r.matches:
             print("Closest articles:")
     else:

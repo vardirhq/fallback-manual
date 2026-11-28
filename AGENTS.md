@@ -212,7 +212,7 @@ Then remove that picture from the article's `diagrams_needed` list, and run `pyt
 1. Open the file in `knowledge/articles/<category>/<id>.md`.
 2. Make the change. Every new fact must come from a source in its `sources` list; add the source if it isn't there.
 3. Increase `version` by 1 (e.g. `version: 2` becomes `version: 3`).
-4. If the article was `status: reviewed`, change it to `status: draft` and set `reviewer`, `date` and `review_by` to `null`, and every source's `checked` to `false`. Changed content must be reviewed again.
+4. If the article was `status: reviewed`, change it to `status: draft` and set every source's `checked` to `false`. **Leave the `review` block exactly as it is**: it records which version an expert approved, so the app shows "Review outdated" until the new version is reviewed. Changed content must be reviewed again.
 5. Run `python -m tools.check` until it prints `RESULT: PASS`.
 
 Translations of the article (`<id>.nb.md` and so on) now show a warning that they are outdated, and the app shows the English article instead until they are updated. If you can, update each translation as in "Task: translate an article"; otherwise tell the person you work for.

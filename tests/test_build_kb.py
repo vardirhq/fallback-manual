@@ -70,27 +70,36 @@ def test_valid_draft_builds_with_warning(kb):
     assert con.execute("SELECT count(*) FROM synonyms").fetchone() == (2,)
 
 
-def test_release_with_nothing_reviewed_fails(kb):
-    report, out = kb(article(), release=True)
-    assert any("no article is reviewed yet" in e for e in report.errors)
-
-
-def test_release_leaves_out_drafts_and_unlinks_them(kb, tmp_path, monkeypatch):
+def _reviewers(tmp_path, monkeypatch):
     reviewers = tmp_path / "reviewers.yaml"
-    reviewers.write_text("reviewers:\n  - name: Dr. Example, MD\n")
+    reviewers.write_text("reviewers:\n  - name: Dr. Example, MD\n    qualification: Physician\n")
     monkeypatch.setattr(build_kb, "REVIEWERS_FILE", reviewers)
+
+
+def test_release_ships_every_valid_article_with_its_review_state(kb, tmp_path, monkeypatch):
+    """Publication policy: expert review is shown, not required. Drafts ship, labeled."""
+    _reviewers(tmp_path, monkeypatch)
     articles = tmp_path / "articles" / "first-aid"
     articles.mkdir(parents=True, exist_ok=True)
     (articles / "other.md").write_text(article(id_="other", code="FA-02").replace("Test article", "Other article"))
     linked = GOOD_BODY.replace("When it applies.", "When it applies. See [the other one](article:other).")
-    report, out = kb(article(status="reviewed", reviewer="Dr. Example, MD", body=linked), release=True)
+    report, out = kb(article(status="reviewed", reviewer="Dr. Example, MD", body=linked, high_risk=True,
+                             sources=[{"title": "A", "publisher": "P1", "url": "https://example.org/a", "checked": True},
+                                      {"title": "B", "publisher": "P2", "url": "https://example.org/b", "checked": True}]),
+                     release=True)
     assert report.errors == []
-    assert any("left out of this release build" in w for w in report.warnings)
+    assert any("1 expert-reviewed, 0 review outdated, 1 awaiting" in w for w in report.warnings)
     con = sqlite3.connect(out)
-    assert con.execute("SELECT id FROM articles").fetchall() == [("test-article",)]
-    body = con.execute("SELECT body_md FROM articles").fetchone()[0]
-    assert "See the other one." in body and "article:other" not in body
-    assert con.execute("SELECT value FROM meta WHERE key = 'article_count'").fetchone() == ("1",)
+    assert con.execute("SELECT id, review_state FROM articles ORDER BY id").fetchall() == [
+        ("other", "awaiting"), ("test-article", "reviewed")]
+    assert "article:other" in con.execute("SELECT body_md FROM articles WHERE id = 'test-article'").fetchone()[0]
+    assert con.execute("SELECT value FROM meta WHERE key = 'release'").fetchone() == ("1",)
+
+
+def test_release_with_nothing_reviewed_still_builds(kb):
+    report, out = kb(article(), release=True)
+    assert report.errors == []
+    assert sqlite3.connect(out).execute("SELECT review_state FROM articles").fetchall() == [("awaiting",)]
 
 
 def test_release_accepts_reviewed(kb, tmp_path, monkeypatch):
@@ -180,9 +189,45 @@ def test_checked_sources_not_allowed_in_drafts(kb):
     assert "checked: true in a draft" in errs
 
 
-def test_draft_must_not_fill_in_review(kb):
+def test_draft_cannot_claim_a_review_of_its_own_version(kb, tmp_path, monkeypatch):
+    _reviewers(tmp_path, monkeypatch)
+    # A review block in a draft is only an earlier version's approval: without review.version it is refused.
+    text = article(reviewer="Dr. Example, MD")
+    assert "must be a later version than the one reviewed" in _errors(kb, text)
+    same = article(reviewer="Dr. Example, MD", version=2)
+    same = same.replace("review_by: '2099-01-01'", "review_by: '2099-01-01'\n  version: 2")
+    assert "must be a later version than the one reviewed" in _errors(kb, same)
+
+
+def test_unknown_reviewer_in_a_draft_is_refused(kb):
     text = article().replace("reviewer: null", "reviewer: Someone")
-    assert "draft must have reviewer" in _errors(kb, text)
+    assert "is not in knowledge/reviewers.yaml" in _errors(kb, text)
+
+
+def test_edited_article_keeps_its_old_review_and_shows_outdated(kb, tmp_path, monkeypatch):
+    _reviewers(tmp_path, monkeypatch)
+    text = article(reviewer="Dr. Example, MD", version=3)
+    text = text.replace("review_by: '2099-01-01'", "review_by: '2099-01-01'\n  version: 2")
+    report, out = kb(text)
+    assert report.errors == []
+    assert any("review outdated: version 2 was reviewed, this is version 3" in w for w in report.warnings)
+    assert sqlite3.connect(out).execute("SELECT status, review_state, reviewed_version FROM articles").fetchall() == [
+        ("draft", "outdated", 2)]
+
+
+def test_reviewed_article_must_be_the_version_reviewed(kb, tmp_path, monkeypatch):
+    _reviewers(tmp_path, monkeypatch)
+    text = article(status="reviewed", reviewer="Dr. Example, MD", version=3)
+    text = text.replace("review_by: '2099-01-01'", "review_by: '2099-01-01'\n  version: 2")
+    assert "an edited article is not reviewed" in _errors(kb, text)
+
+
+def test_review_state():
+    reviewed = {"status": "reviewed", "review": {"reviewer": "X", "date": "2026-01-01", "review_by": "2027-01-01"}}
+    assert build_kb.review_state(reviewed, today="2026-06-01") == "reviewed"
+    assert build_kb.review_state(reviewed, today="2027-01-02") == "outdated"  # review period over
+    assert build_kb.review_state({"status": "draft", "review": {"reviewer": "X", "version": 1}}) == "outdated"
+    assert build_kb.review_state({"status": "draft", "review": {"reviewer": None}}) == "awaiting"
 
 
 @pytest.mark.parametrize("junk,expected", [
@@ -490,16 +535,14 @@ def test_outdated_translation_warns_and_falls_back_to_english(kb_nb):
     assert sqlite3.connect(nb).execute("SELECT title FROM articles").fetchall() == [("Test article",)]
 
 
-def test_release_leaves_out_draft_translations_without_failing(kb, tmp_path, monkeypatch):
-    reviewers = tmp_path / "reviewers.yaml"
-    reviewers.write_text("reviewers:\n  - name: Dr. Example, MD\n    qualification: Physician\n")
-    monkeypatch.setattr(build_kb, "REVIEWERS_FILE", reviewers)
+def test_release_ships_current_translations_with_their_own_review_state(kb, tmp_path, monkeypatch):
+    _reviewers(tmp_path, monkeypatch)
     (tmp_path / "articles" / "first-aid" / "test-article.nb.md").write_text(translation())
     report, out = kb(article(status="reviewed", reviewer="Dr. Example, MD"), release=True)
     assert report.errors == []
-    # The draft translation is not shipped: Norwegian readers get the reviewed English article.
+    # The Norwegian translation ships, shown as awaiting review even though the English one is reviewed.
     nb = sqlite3.connect(build_kb.db_path(out, "nb"))
-    assert nb.execute("SELECT title, status FROM articles").fetchall() == [("Test article", "reviewed")]
+    assert nb.execute("SELECT title, review_state FROM articles").fetchall() == [("Testartikkel", "awaiting")]
 
 
 @pytest.mark.parametrize("text, expected", [

@@ -55,7 +55,7 @@ class AppScreensTest {
     @Test
     fun homeShowsEmergencyTilesAndCategories() {
         waitFor("Emergency")
-        rule.onNodeWithText("Draft content · not yet reviewed").assertExists()
+        rule.onNodeWithText("Development build · ", substring = true).assertExists() // and how many await review
         shot("01-home")
         // With 11 emergency tiles, some sit below the first screen of the list.
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Severe bleeding"))
@@ -69,7 +69,7 @@ class AppScreensTest {
         waitFor("Emergency")
         rule.onNodeWithText("Hypothermia").performClick()
         waitFor("When to use")
-        rule.onNodeWithText("Draft · not reviewed").assertExists()
+        rule.onNodeWithText("Awaiting expert review").assertExists()
         rule.onNodeWithText("Call emergency services first").assertExists()
         rule.onNodeWithText("FA-04 · First aid").assertExists()
         // Sources are folded away until asked for.
@@ -143,7 +143,7 @@ class AppScreensTest {
         waitFor("Emergency")
         rule.onNode(hasSetTextAction()).performTextInput("snake bite")
         rule.onNode(hasSetTextAction()).performImeAction()
-        waitFor("No reviewed article matches")
+        waitFor("No article matches")
         shot("05-search-no-match")
     }
 
@@ -308,7 +308,8 @@ class AppScreensTest {
         // Back on Home, the plan is one tap away.
         rule.onNodeWithContentDescription("Back").performClick()
         rule.onNodeWithText("Home").performClick()
-        waitFor("Meet at: The school gate")
+        waitFor("Emergency")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Meet at: The school gate"))
         shot("24-home-with-plan")
         rule.onNodeWithText("Meet at: The school gate").performClick()
         waitFor("Neighbor Kari")
@@ -338,6 +339,26 @@ class AppScreensTest {
             org.robolectric.RuntimeEnvironment.setFontScale(1f)
             store.clear()
         }
+    }
+
+    /** Review status: always shown, explained on tap, never presented as expert-approved. */
+    @Test
+    fun reviewStatusIsShownAndExplainedAndProblemsCanBeReported() {
+        waitFor("Emergency")
+        rule.onNodeWithText("CPR (adults)").performClick()
+        waitFor("When to use")
+        rule.onNodeWithText("Expert reviewed").assertDoesNotExist()
+        rule.onNodeWithText("Awaiting expert review").assertHasClickAction().performClick()
+        // The chip opens the review details at the end of the article.
+        rule.onNodeWithText("No independent expert has reviewed it yet.", substring = true).performScrollTo().assertExists()
+        rule.onNodeWithText("Automatically checked:", substring = true).assertExists()
+        rule.onNodeWithText("Report a problem").performScrollTo()
+        shot("28-review-details")
+        rule.onNodeWithText("Report a problem").performClick()
+        rule.onNodeWithText("Report on GitHub").assertExists()
+        rule.onNodeWithText("Send by email").assertExists() // reportEmail in gradle.properties
+        shot("29-report-problem")
+        rule.onNodeWithText("Cancel").performClick()
     }
 
     @Config(qualifiers = "+night")

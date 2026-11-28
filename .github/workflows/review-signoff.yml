@@ -101,7 +101,7 @@ jobs:
                 echo "The sign-off was sent in #$ISSUE from the GitHub account registered for this reviewer."
               fi
               echo "It matches the article's current version and text. \`python -m tools.check\` passes with it applied."
-              echo; echo "Merging publishes this article in the next release build."; echo; echo "Closes #$ISSUE"; } > "$note"
+              echo; echo "Merging marks this article as expert-reviewed in the next release build."; echo; echo "Closes #$ISSUE"; } > "$note"
             gh pr create --base "${{ github.event.repository.default_branch }}" --head "$branch" \
               --title "Review: mark $file reviewed by $reviewer" --body-file "$note"
           fi

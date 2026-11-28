@@ -41,3 +41,17 @@ class PlanTest {
         EntryKind.entries.forEach { assertTrue(it.titleField in it.fields) }
     }
 }
+
+class ReviewStateTest {
+    private val today = LocalDate.of(2026, 11, 28)
+
+    @Test
+    fun aReviewIsCurrentUntilItsReviewPeriodEndsOnThePhone() {
+        assertEquals(ReviewState.Reviewed, ReviewState.of("reviewed", "2027-01-01", today))
+        assertEquals(ReviewState.Reviewed, ReviewState.of("reviewed", "2026-11-28", today)) // the last day still counts
+        assertEquals(ReviewState.Outdated, ReviewState.of("reviewed", "2026-11-27", today))
+        assertEquals(ReviewState.Outdated, ReviewState.of("outdated", null, today))
+        assertEquals(ReviewState.Awaiting, ReviewState.of("awaiting", null, today))
+        assertEquals(ReviewState.Awaiting, ReviewState.of(null, null, today)) // never presented as reviewed
+    }
+}

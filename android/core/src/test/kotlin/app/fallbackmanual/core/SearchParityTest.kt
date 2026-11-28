@@ -58,7 +58,7 @@ class SearchParityTest {
         assertTrue(kb.emergencyArticles().any { it.id == "severe-bleeding" })
         val a = assertNotNull(kb.article("hypothermia")).let { kb.article("hypothermia")!! }
         assertEquals("Hypothermia", a.title)
-        assertFalse(a.reviewed)
+        assertEquals(ReviewState.Awaiting, a.reviewState) // no article is expert-reviewed yet
         assertTrue(a.bodyMarkdown.contains("## Steps"))
         assertTrue(a.sources.isNotEmpty())
         assertEquals(KnowledgeBase.SUPPORTED_SCHEMA, kb.info.schemaVersion)

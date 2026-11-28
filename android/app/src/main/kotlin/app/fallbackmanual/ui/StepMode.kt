@@ -114,8 +114,13 @@ private fun StepMode(a: Article, close: () -> Unit) {
             IconButton(onClick = close, modifier = Modifier.size(48.dp)) {
                 Icon(FmIcons.stroke(FmIcons.CLOSE, 2.2f), contentDescription = stringResource(R.string.step_close), tint = fm.ink)
             }
-            Text(stringResource(R.string.step_of, a.code, step.number, steps.size), style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
-                color = fm.ink, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.step_of, a.code, step.number, steps.size), style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
+                    color = fm.ink)
+                // The review status stays visible here too, small, so it never gets in the way.
+                Text(reviewLabel(a.reviewState), style = MaterialTheme.typography.labelSmall,
+                    color = if (a.reviewState == app.fallbackmanual.core.ReviewState.Reviewed) fm.forest else fm.draftInk)
+            }
             Icon(FmIcons.stroke(FmIcons.SUN), contentDescription = null, tint = fm.muted, modifier = Modifier.size(14.dp))
             Text(stringResource(R.string.screen_on), style = MaterialTheme.typography.labelSmall, color = fm.muted, modifier = Modifier.padding(start = 6.dp))
         }
