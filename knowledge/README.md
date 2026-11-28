@@ -19,7 +19,7 @@ Fallback Manual publishes source-based guidance and is open about how far each a
   - *Awaiting expert review*: never reviewed.
 - **High risk is separate from review state.** `high_risk` sets the sourcing rules; it says nothing about review.
 - **An approval covers one version in one language.** `tools/apply_review` records the version approved (`review.version`). Editing an article sets it back to `status: draft` and raises its version, but keeps the review block, so the app can say which version was approved. A draft is never shown as reviewed.
-- **Reporting problems.** Every article and the About screen have "Report a problem": a pre-filled GitHub issue opened in the browser, or an email when the app is built with `-PreportEmail=<address>`. The app itself has no network access.
+- **Reporting problems.** Every article and the About screen have "Report a problem": a pre-filled GitHub issue opened in the browser, or an email to the address in `android/gradle.properties` (`reportEmail`). The app itself has no network access.
 - **Priorities for review:** high-risk articles and the home screen's emergency topics first.
 
 ## Front matter

@@ -96,7 +96,7 @@ cd android
 ./gradlew :core:test                  # checks the Kotlin search returns exactly what the Python one does
 ./gradlew :app:testDebugUnitTest      # drives the app on the desktop (Robolectric) and saves docs/screenshots
 ./gradlew :app:assembleRelease        # every article that passes the checks, each with its review state
-./gradlew :app:assembleRelease -PreportEmail=reports@example.org   # also offer "Report a problem" by email
+./gradlew :app:assembleRelease -PreportEmail=   # without "Report a problem" by email (set in gradle.properties)
 ```
 
 What the app does today: step-by-step mode (one step at a time in very large text, screen kept on, read-aloud with the phone's offline voice, a beat guide for CPR compressions, with an optional audible click at the same beat), emergency tiles and a "call emergency services first" block for a short, hand-picked list of act-now articles (`emergency: true`), browsing by category, articles with numbered steps, warnings, sources and review status, links between articles that open in a sheet over the current one (e.g. "start CPR" in the carbon monoxide article), natural-language search that says "no match" instead of guessing, saved articles, light and dark themes, offline sharing (below), and English and Norwegian Bokmål: the app's text and the articles follow the phone's language, or the one chosen under Settings, with the English article shown wherever a translation is missing or out of date. Settings also overrides light or dark theme. It has no internet permission.

@@ -18,8 +18,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
-        // "Report a problem" by email: the address to send to, e.g. -PreportEmail=reports@example.org.
-        // Empty (the default) hides the email option; reporting on GitHub is always offered.
+        // "Report a problem" by email: the address to send to, set in gradle.properties (reportEmail) or
+        // with -PreportEmail=... . Empty hides the email option; reporting on GitHub is always offered.
         val reportEmail = providers.gradleProperty("reportEmail").orElse("").get()
         require(reportEmail.isEmpty() || Regex("^[^@\\s\"]+@[^@\\s\"]+\\.[^@\\s\"]+$").matches(reportEmail)) { "reportEmail is not an email address" }
         buildConfigField("String", "REPORT_EMAIL", "\"$reportEmail\"")

@@ -356,7 +356,7 @@ class AppScreensTest {
         shot("28-review-details")
         rule.onNodeWithText("Report a problem").performClick()
         rule.onNodeWithText("Report on GitHub").assertExists()
-        rule.onNodeWithText("Send by email").assertDoesNotExist() // no report address in this build
+        rule.onNodeWithText("Send by email").assertExists() // reportEmail in gradle.properties
         shot("29-report-problem")
         rule.onNodeWithText("Cancel").performClick()
     }

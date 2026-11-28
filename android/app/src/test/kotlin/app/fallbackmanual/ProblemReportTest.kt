@@ -36,7 +36,12 @@ class ProblemReportTest {
     }
 
     @Test
-    fun noEmailAddressByDefault() {
-        assertEquals("", ProblemReport.email)
+    fun emailReportsGoToTheProjectAddress() {
+        assertEquals("chris@vardir.no", ProblemReport.email) // android/gradle.properties
+        val intent = ProblemReport.emailIntent(ProblemReport.text(ApplicationProvider.getApplicationContext(), article))
+        assertEquals(Intent.ACTION_SENDTO, intent.action)
+        assertEquals("mailto", intent.data!!.scheme)
+        assertEquals(listOf("chris@vardir.no"), intent.getStringArrayExtra(Intent.EXTRA_EMAIL)!!.toList())
+        assertEquals("Problem in FA-02 CPR (adults) (version 7)", intent.getStringExtra(Intent.EXTRA_SUBJECT))
     }
 }
