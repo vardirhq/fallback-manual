@@ -84,6 +84,7 @@
     <string name="step_next">Neste</string>
     <string name="step_done">Ferdig</string>
     <string name="beat_title">Følg takten</string>
+    <string name="beat_sound">Taktlyd</string>
     <string name="beat_rate">%1$d i minuttet</string>
     <string name="no_steps">Denne artikkelen har ingen trinn.</string>
 

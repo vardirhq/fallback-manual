@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -101,6 +102,10 @@ class AppScreensTest {
         waitFor("Step 9 of 14")
         rule.onNodeWithText("Keep to the beat").assertExists() // CPR rhythm covers steps 9-13
         rule.onNodeWithText("110 a minute").assertExists()
+        // The beat sound is off until switched on, and says so to screen readers.
+        rule.onNode(hasText("Beat sound") and hasStateDescription("Off")).assertExists()
+        rule.onNodeWithText("Beat sound").performClick()
+        rule.onNode(hasText("Beat sound") and hasStateDescription("On")).assertExists()
         shot("13-step-mode-beat")
         rule.onNodeWithText("Back").performClick()
         waitFor("Step 8 of 14")
