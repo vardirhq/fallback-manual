@@ -8,6 +8,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -52,8 +54,8 @@ class AppScreensTest {
 
     @Test
     fun homeShowsEmergencyTilesAndCategories() {
-        waitFor("EMERGENCY")
-        rule.onNodeWithText("DRAFT CONTENT · NOT YET REVIEWED").assertExists()
+        waitFor("Emergency")
+        rule.onNodeWithText("Draft content · not yet reviewed").assertExists()
         shot("01-home")
         // With 11 emergency tiles, some sit below the first screen of the list.
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Severe bleeding"))
@@ -64,15 +66,15 @@ class AppScreensTest {
 
     @Test
     fun openArticleFromEmergencyTile() {
-        waitFor("EMERGENCY")
+        waitFor("Emergency")
         rule.onNodeWithText("Hypothermia").performClick()
-        waitFor("WHEN TO USE")
-        rule.onNodeWithText("DRAFT · NOT REVIEWED").assertExists()
+        waitFor("When to use")
+        rule.onNodeWithText("Draft · not reviewed").assertExists()
         rule.onNodeWithText("Call emergency services first").assertExists()
-        rule.onNodeWithText("FA-04 · FIRST AID").assertExists()
+        rule.onNodeWithText("FA-04 · First aid").assertExists()
         // Sources are folded away until asked for.
         rule.onNodeWithText("Preventing Hypothermia", substring = true).assertDoesNotExist()
-        rule.onNodeWithText("SOURCES & REVIEW").performScrollTo().performClick()
+        rule.onNodeWithText("Sources and review").performScrollTo().performClick()
         rule.onNodeWithText("Preventing Hypothermia", substring = true).assertExists()
         rule.onNodeWithText("https://www.cdc.gov/winter-weather/prevention/index.html")
             .performScrollTo().assertExists().assertHasClickAction().performClick()
@@ -85,56 +87,60 @@ class AppScreensTest {
 
     @Test
     fun stepByStepModeWalksThroughStepsWithBeatGuide() {
-        waitFor("EMERGENCY")
+        waitFor("Emergency")
         rule.onNodeWithText("CPR (adults)").performClick()
-        waitFor("STEP BY STEP")
+        waitFor("Step by step")
         shot("03b-article-cpr")
-        rule.onNodeWithText("STEP BY STEP").performClick()
-        waitFor("FA-02 · STEP 1 OF 14")
+        rule.onNodeWithText("Step by step").performClick()
+        waitFor("FA-02 · Step 1 of 14")
         rule.onNodeWithText("Make sure it is safe for you to approach.").assertExists()
-        rule.onNodeWithText("KEEP TO THE BEAT").assertDoesNotExist()
-        rule.onNodeWithText("NEXT").performClick()
-        waitFor("STEP 2 OF 14")
+        rule.onNodeWithText("Keep to the beat").assertDoesNotExist()
+        rule.onNodeWithText("Next").performClick()
+        waitFor("Step 2 of 14")
         shot("12-step-mode")
-        repeat(7) { rule.onNodeWithText("NEXT").performClick() }
-        waitFor("STEP 9 OF 14")
-        rule.onNodeWithText("KEEP TO THE BEAT").assertExists() // CPR rhythm covers steps 9-13
+        repeat(7) { rule.onNodeWithText("Next").performClick() }
+        waitFor("Step 9 of 14")
+        rule.onNodeWithText("Keep to the beat").assertExists() // CPR rhythm covers steps 9-13
         rule.onNodeWithText("110 a minute").assertExists()
+        // The beat sound is off until switched on, and says so to screen readers.
+        rule.onNode(hasText("Beat sound") and hasStateDescription("Off")).assertExists()
+        rule.onNodeWithText("Beat sound").performClick()
+        rule.onNode(hasText("Beat sound") and hasStateDescription("On")).assertExists()
         shot("13-step-mode-beat")
-        rule.onNodeWithText("BACK").performClick()
-        waitFor("STEP 8 OF 14")
-        rule.onNodeWithText("KEEP TO THE BEAT").assertDoesNotExist()
+        rule.onNodeWithText("Back").performClick()
+        waitFor("Step 8 of 14")
+        rule.onNodeWithText("Keep to the beat").assertDoesNotExist()
         rule.onNodeWithContentDescription("Close step-by-step mode").performClick()
-        waitFor("STEP BY STEP")
+        waitFor("Step by step")
     }
 
     @Test
     fun tabsSwitchBetweenHomeManualSavedAndShare() {
-        waitFor("EMERGENCY")
-        rule.onNodeWithText("Manual").performClick()
+        waitFor("Emergency")
+        rule.onNode(hasText("Manual") and hasClickAction()).performClick() // the tab, not the Home section heading
         // Wait for the list itself: the top bar appears before the categories have loaded.
         waitFor("Fire and warmth")
-        rule.onNodeWithText("OFFLINE MANUAL").assertExists()
+        rule.onNodeWithText("Offline manual").assertExists()
         shot("14-manual-tab")
         rule.onNodeWithText("Saved").performClick()
         waitFor("Nothing saved yet")
         rule.onNodeWithText("Home").performClick()
-        waitFor("EMERGENCY")
+        waitFor("Emergency")
     }
 
     @Test
     fun searchFindsArticle() {
-        waitFor("EMERGENCY")
+        waitFor("Emergency")
         rule.onNode(hasSetTextAction()).performTextInput("my friend is shivering and confused")
         rule.onNode(hasSetTextAction()).performImeAction()
-        waitFor("BEST MATCH")
+        waitFor("Best match")
         rule.onNodeWithText("Hypothermia").assertExists()
         shot("04-search-match")
     }
 
     @Test
     fun searchSaysNoMatchInsteadOfGuessing() {
-        waitFor("EMERGENCY")
+        waitFor("Emergency")
         rule.onNode(hasSetTextAction()).performTextInput("snake bite")
         rule.onNode(hasSetTextAction()).performImeAction()
         waitFor("No reviewed article matches")
@@ -143,22 +149,22 @@ class AppScreensTest {
 
     @Test
     fun saveArticleShowsOnHome() {
-        waitFor("EMERGENCY")
+        waitFor("Emergency")
         rule.onNodeWithText("Burns and scalds").performClick()
-        waitFor("WHEN TO USE")
+        waitFor("When to use")
         rule.onNodeWithContentDescription("Save article").performClick()
         rule.onNodeWithContentDescription("Remove from saved").assertExists()
         rule.onNodeWithContentDescription("Back").performClick()
-        waitFor("EMERGENCY")
+        waitFor("Emergency")
         // The Saved section sits below the Emergency tiles, which can fill the screen: scroll to it.
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("SAVED"))
-        rule.onNodeWithText("SAVED").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Saved"))
+        rule.onAllNodesWithText("Saved").assertCountEquals(2) // the section and the tab
     }
 
     private fun openCarbonMonoxideAndTapCprLink() {
-        waitFor("EMERGENCY")
+        waitFor("Emergency")
         rule.onNodeWithText("Carbon monoxide poisoning").performClick()
-        waitFor("WHEN TO USE")
+        waitFor("When to use")
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("start CPR", substring = true))
         rule.onNodeWithText("start CPR", substring = true).performFirstLinkClick()
         waitFor("Push hard and fast")
@@ -193,19 +199,19 @@ class AppScreensTest {
     @Test
     fun norwegian() {
         // The app's text and the articles both follow the phone's language (knowledge-nb.db).
-        waitFor("NØDSITUASJON")
+        waitFor("Nødsituasjon")
         rule.onNodeWithText("Hva skjer?").assertExists()
         rule.onNodeWithText("Hjerte-lunge-redning (voksne)").assertExists()
         shot("15-home-norwegian")
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Nedkjøling (hypotermi)"))
         rule.onNodeWithText("Nedkjøling (hypotermi)").performClick()
-        waitFor("TRINN FOR TRINN")
+        waitFor("Trinn for trinn")
         rule.onNodeWithText("Ring nødnummeret først").assertExists()
-        rule.onNodeWithText("NÅR BRUKES DETTE").assertExists()
+        rule.onNodeWithText("Når brukes dette").assertExists()
         shot("16-article-norwegian")
-        rule.onNodeWithText("TRINN FOR TRINN").performClick()
+        rule.onNodeWithText("Trinn for trinn").performClick()
         // Step-by-step mode finds the steps by position, whatever the heading is called.
-        waitFor("TRINN 1 AV 8")
+        waitFor("Trinn 1 av 8")
         rule.onNodeWithText("Få personen bort fra kulde, vind og væte, helst inn i ly.").assertExists()
         shot("17-step-mode-norwegian")
     }
@@ -214,49 +220,58 @@ class AppScreensTest {
     fun preparednessSetUpAddSupplyAndDeleteEverything() {
         val store = ApplicationProvider.getApplicationContext<FallbackApp>().preparedness
         store.clear()
-        waitFor("EMERGENCY")
+        waitFor("Emergency")
         rule.onNodeWithText("Prepare").performClick()
-        waitFor("Set up household".uppercase())
+        waitFor("Set up household")
         rule.onNodeWithText("Stays on this phone").assertExists()
         shot("19-prepare-intro")
-        rule.onNodeWithText("SET UP HOUSEHOLD").performClick()
+        rule.onNodeWithText("Set up household").performClick()
         waitFor("Your household")
         rule.onNodeWithContentDescription("More: Adults").performClick() // 1 -> 2
         rule.onNodeWithContentDescription("More: Children").performClick()
         rule.onNodeWithText("Norway (DSB)").performScrollTo().performClick()
-        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        rule.onNodeWithText("Save").performScrollTo().performClick()
 
         // 3 people x about 20 L for a week; nothing stored yet.
         waitFor("0 L of 60 L")
-        rule.onNodeWithText("2 adults, 1 child").assertExists()
+        rule.onNodeWithText("2 adults, 1 child", substring = true).assertExists()
         shot("20-prepare-overview")
-        rule.onNodeWithText("Supplies (0)").performClick()
-        rule.onNodeWithText("ADD SUPPLY").performClick()
+        rule.onNodeWithText("Supplies (0)").performScrollTo().performClick()
+        rule.onNodeWithText("Add supply").performClick()
         waitFor("What is it?")
         rule.onNode(hasSetTextAction() and hasText("What is it?")).performTextInput("Water bottles")
         rule.onNode(hasSetTextAction() and hasText("Liters")).performTextInput("30")
         rule.onNode(hasSetTextAction() and hasText("Best before", substring = true)).performTextInput("2020-01-01")
-        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        rule.onNodeWithText("Save").performScrollTo().performClick()
         waitFor("Water bottles")
         rule.onNodeWithText("expired 2020-01-01", substring = true).assertExists()
         rule.onNodeWithText("Water bottles").performClick()
         waitFor("Edit supply")
         rule.onNode(hasSetTextAction() and hasText("2020-01-01")).performTextReplacement("2099-01-01")
-        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        rule.onNodeWithText("Save").performScrollTo().performClick()
         waitFor("Water bottles")
         rule.onNodeWithContentDescription("Back").performClick()
 
         waitFor("30 L of 60 L")
-        rule.onNodeWithText("At the recommended amount, this lasts about 3.5 days.").assertExists()
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("DAB radio", substring = true))
+        rule.onNodeWithText("Not enough water stored for the recommended minimum.").assertExists()
+        shot("20b-prepare-overview-water")
+
+        rule.onNodeWithText("Checklist").performScrollTo().performClick()
+        waitFor("DAB radio")
         rule.onNodeWithText("DAB radio", substring = true).performClick()
         assertEquals(setOf("no_dab_radio"), store.data.ticked)
         shot("21-prepare-checklist")
+        rule.onNodeWithContentDescription("Back").performClick()
 
+        rule.onNodeWithText("How these numbers are worked out").performScrollTo()
+        rule.waitForIdle() // let the scroll settle before tapping
+        rule.onNodeWithText("How these numbers are worked out").performClick()
+        waitFor("How this works")
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Delete all preparedness data"))
         rule.onNodeWithText("Delete all preparedness data").performClick()
         rule.onNodeWithText("Delete").performClick()
-        waitFor("SET UP HOUSEHOLD")
+        rule.onNodeWithContentDescription("Back").performClick()
+        waitFor("Set up household")
         assertEquals(null, store.data.household)
     }
 
@@ -264,27 +279,27 @@ class AppScreensTest {
     fun emergencyPlanAddMeetingPlaceAndContactThenFindItFromHome() {
         val store = ApplicationProvider.getApplicationContext<FallbackApp>().preparedness
         store.clear()
-        waitFor("EMERGENCY")
+        waitFor("Emergency")
         rule.onNodeWithText("Prepare").performClick()
-        waitFor("SET UP HOUSEHOLD")
+        waitFor("Set up household")
         rule.onNodeWithText("Emergency plan").performClick() // works without setting up the household
         waitFor("Plan · 0 of 9 steps done")
         shot("22-plan-empty")
 
         rule.onNodeWithText("Add meeting place").performScrollTo().performClick()
         waitFor("Choose a place that is familiar and easy to find.")
-        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        rule.onNodeWithText("Save").performScrollTo().performClick()
         rule.onNodeWithText("Give it a name").assertExists() // "Where" is required
         rule.onNode(hasSetTextAction() and hasText("Where")).performTextInput("The school gate")
         rule.onNode(hasSetTextAction() and hasText("Instructions")).performTextInput("Wait until everyone is there")
-        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        rule.onNodeWithText("Save").performScrollTo().performClick()
         waitFor("The school gate")
 
         rule.onNodeWithText("Add emergency contact").performScrollTo().performClick()
         waitFor("Add emergency contact")
         rule.onNode(hasSetTextAction() and hasText("Name")).performTextInput("Neighbor Kari")
         rule.onNode(hasSetTextAction() and hasText("Mobile")).performTextInput("+47 400 00 000")
-        rule.onNodeWithText("SAVE").performScrollTo().performClick()
+        rule.onNodeWithText("Save").performScrollTo().performClick()
         waitFor("Neighbor Kari")
         rule.onNodeWithText("+47 400 00 000").assertHasClickAction() // opens the dialer
         rule.onNodeWithText("Plan · 1 of 9 steps done").assertExists()
@@ -300,19 +315,44 @@ class AppScreensTest {
         store.clear()
     }
 
+    /** Android's largest text size (200%): every screen must still work, not just look big. */
+    @Test
+    fun largestTextSize() {
+        val store = ApplicationProvider.getApplicationContext<FallbackApp>().preparedness
+        store.clear()
+        store.setHousehold(app.fallbackmanual.core.Household(app.fallbackmanual.core.Country.NO, adults = 2, children = 1))
+        org.robolectric.RuntimeEnvironment.setFontScale(2f)
+        rule.activityRule.scenario.recreate()
+        try {
+            waitFor("Emergency")
+            shot("25-large-text-home")
+            rule.onNodeWithText("CPR (adults)").performClick()
+            waitFor("When to use")
+            shot("26-large-text-article")
+            rule.onNodeWithContentDescription("Back").performClick()
+            waitFor("Emergency")
+            rule.onNode(hasText("Prepare") and hasClickAction()).performClick()
+            waitFor("Drinking water")
+            shot("27-large-text-prepare")
+        } finally {
+            org.robolectric.RuntimeEnvironment.setFontScale(1f)
+            store.clear()
+        }
+    }
+
     @Config(qualifiers = "+night")
     @Test
     fun darkMode() {
-        waitFor("EMERGENCY")
+        waitFor("Emergency")
         shot("06-home-dark")
     }
 
     @Test
     fun settingsSwitchTheTheme() {
         val settings = (ApplicationProvider.getApplicationContext<FallbackApp>()).settings
-        waitFor("EMERGENCY")
+        waitFor("Emergency")
         rule.onNodeWithContentDescription("Settings").performClick()
-        waitFor("APPEARANCE")
+        waitFor("Appearance")
         rule.onAllNodesWithText("Same as the phone").assertCountEquals(2) // language and appearance
         rule.onNodeWithText("Norsk bokmål").assertExists()
         rule.onNodeWithText("Dark").performClick()

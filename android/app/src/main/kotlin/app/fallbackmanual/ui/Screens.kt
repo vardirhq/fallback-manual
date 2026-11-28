@@ -129,6 +129,7 @@ fun HomeScreen(go: (String) -> Unit, bottomBar: @Composable () -> Unit) {
     val ids = LocalBookmarks.current.ids
     val data = load(ids) { kb -> HomeData(kb.info.releaseBuild, kb.emergencyArticles(), kb.categories(), kb.summaries(ids)) }
     val list = rememberLazyListState()
+    val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
     Scaffold(containerColor = fm.bg, bottomBar = bottomBar) { pad ->
         Loaded(data) { d ->
             LazyColumn(Modifier.fillMaxSize().padding(pad), state = list, contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -138,7 +139,7 @@ fun HomeScreen(go: (String) -> Unit, bottomBar: @Composable () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         LogoMark()
-                        Text(stringResource(R.string.app_name).uppercase(), style = MaterialTheme.typography.titleLarge, color = fm.ink,
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = fm.ink,
                             modifier = Modifier.weight(1f).padding(start = 10.dp))
                         IconButton(onClick = { go("settings") }) {
                             Icon(FmIcons.stroke(FmIcons.SETTINGS), contentDescription = stringResource(R.string.settings), tint = fm.muted)
@@ -157,14 +158,15 @@ fun HomeScreen(go: (String) -> Unit, bottomBar: @Composable () -> Unit) {
                     }
                 }
                 item { SectionLabel(stringResource(R.string.section_emergency), Modifier.padding(Gutter), accent = true) }
-                items(d.emergency.chunked(2)) { pair ->
+                // Two tiles to a row; one at large text sizes, so titles never break inside a word.
+                items(d.emergency.chunked(if (largeText) 1 else 2)) { pair ->
                     // Both tiles in a row take the height of the taller one.
                     Row(
                         Modifier.padding(Gutter).padding(bottom = 8.dp).height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         pair.forEach { a -> EmergencyTile(a, Modifier.weight(1f).fillMaxHeight()) { go("article/${a.id}") } }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        if (pair.size == 1 && !largeText) Spacer(Modifier.weight(1f))
                     }
                 }
                 // The household's own emergency plan, once there is one: meeting places and numbers.
@@ -361,7 +363,7 @@ fun SearchScreen(query: String, go: (String) -> Unit, replace: (String) -> Unit,
                 }
                 if (r.confident) {
                     val best = r.matches.first()
-                    item { SectionLabel(stringResource(R.string.best_match), Modifier.padding(Gutter).padding(top = 6.dp), accent = true) }
+                    item { SectionLabel(stringResource(R.string.best_match), Modifier.padding(Gutter).padding(top = 6.dp)) }
                     d.summaries[best.id]?.let { s ->
                         item { BestMatchCard(s, d.categoryTitles[s.category] ?: s.category, best.matched) { go("article/${s.id}") } }
                     }
@@ -405,20 +407,20 @@ fun SearchScreen(query: String, go: (String) -> Unit, replace: (String) -> Unit,
 @Composable
 private fun BestMatchCard(s: ArticleSummary, categoryTitle: String, matched: List<String>, onClick: () -> Unit) {
     Column(
-        Modifier.padding(Gutter).fillMaxWidth().clip(Radius).background(fm.orange).clickable(onClick = onClick).padding(18.dp),
+        Modifier.padding(Gutter).fillMaxWidth().clip(Radius).background(fm.surface).clickable(onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            s.iconPath?.let { Icon(FmIcons.stroke(it), contentDescription = null, tint = fm.onOrange, modifier = Modifier.size(32.dp)) }
-            Spacer(Modifier.weight(1f))
-            Text("${s.code} · $categoryTitle".uppercase(), style = MaterialTheme.typography.labelSmall, color = fm.onOrange)
+            IconBox(s.iconPath, s.highRisk, size = 40)
+            Text("${s.code} · $categoryTitle", style = MaterialTheme.typography.labelSmall, color = fm.muted,
+                modifier = Modifier.padding(start = 12.dp))
         }
-        Text(s.title, style = MaterialTheme.typography.headlineMedium, color = fm.onOrange)
-        Text(stringResource(R.string.best_match_lead, s.lead.replaceFirstChar { it.lowercase() }), style = MaterialTheme.typography.bodyLarge, color = fm.onOrange)
+        Text(s.title, style = MaterialTheme.typography.headlineMedium, color = fm.ink)
+        Text(stringResource(R.string.best_match_lead, s.lead.replaceFirstChar { it.lowercase() }), style = MaterialTheme.typography.bodyLarge, color = fm.ink)
         if (matched.isNotEmpty()) {
             val firstMatched = stringResource(R.string.matched, matched.first())
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                matched.forEachIndexed { i, w -> Chip(if (i == 0) firstMatched else w, Color(0x1F16181B), fm.onOrange) }
+                matched.forEachIndexed { i, w -> Chip(if (i == 0) firstMatched else w, fm.chipBg, fm.chipInk) }
             }
         }
     }
@@ -540,7 +542,7 @@ private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = fm.accentText, unselectedColor = fm.muted))
+            colors = RadioButtonDefaults.colors(selectedColor = fm.forest, unselectedColor = fm.muted))
         Text(label, style = MaterialTheme.typography.titleMedium, color = fm.ink, modifier = Modifier.padding(start = 14.dp))
     }
 }

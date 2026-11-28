@@ -14,7 +14,7 @@
     <string name="unknown">unknown</string>
     <string name="article_not_found">Article \"%1$s\" was not found.</string>
     <string name="load_failed">The manual could not be loaded</string>
-    <string name="draft_strip">DRAFT CONTENT · NOT YET REVIEWED</string>
+    <string name="draft_strip">Draft content · not yet reviewed</string>
     <string name="row_draft">draft</string>
     <plurals name="category_articles">
         <item quantity="one">%1$d article</item>
@@ -55,7 +55,7 @@
     <string name="warning">Warning</string>
     <string name="show_sources">Show sources</string>
     <string name="hide_sources">Hide sources</string>
-    <string name="sources_review">SOURCES &amp; REVIEW</string>
+    <string name="sources_review">Sources and review</string>
     <string name="source_line">%1$s, %2$s</string>
     <string name="source_line_unchecked">%1$s, %2$s (not yet checked against the original)</string>
     <string name="source_external_title">Open external website?</string>
@@ -80,8 +80,8 @@
     <!-- Step-by-step mode -->
     <string name="step_close">Close step-by-step mode</string>
     <!-- Article code, step number, number of steps -->
-    <string name="step_of">%1$s · STEP %2$s OF %3$d</string>
-    <string name="screen_on">SCREEN ON</string>
+    <string name="step_of">%1$s · Step %2$s of %3$d</string>
+    <string name="screen_on">Screen on</string>
     <!-- Read aloud before each step -->
     <string name="step_spoken">Step %1$s. %2$s</string>
     <string name="state_on">On</string>
@@ -89,10 +89,11 @@
     <string name="voice_missing">No voice for this language on this phone</string>
     <string name="voice_reading">Reading aloud · tap to stop</string>
     <string name="voice_read">Read steps aloud</string>
-    <string name="step_back">BACK</string>
+    <string name="step_back">Back</string>
     <string name="step_next">Next</string>
     <string name="step_done">Done</string>
-    <string name="beat_title">KEEP TO THE BEAT</string>
+    <string name="beat_title">Keep to the beat</string>
+    <string name="beat_sound">Beat sound</string>
     <string name="beat_rate">%1$d a minute</string>
     <string name="no_steps">This article has no steps.</string>
 
@@ -107,7 +108,7 @@
     <string name="no_match_title">No reviewed article matches this question</string>
     <string name="no_match_body">Try other words, or browse the manual.</string>
     <string name="closest">Closest (may not be relevant)</string>
-    <string name="not_what_you_need">NOT WHAT YOU NEED?</string>
+    <string name="not_what_you_need">Not what you need?</string>
     <string name="search_disclaimer">This app only shows instructions from its own articles. When nothing fits, it says so instead of guessing.</string>
     <string name="browse_manual">Browse the manual</string>
 
@@ -139,7 +140,7 @@
     <string name="build_release">release build</string>
     <string name="build_development">development build (unreviewed drafts)</string>
     <string name="about_fonts">Fonts</string>
-    <string name="about_fonts_body">Barlow and JetBrains Mono, under the SIL Open Font License 1.1.</string>
+    <string name="about_fonts_body">Barlow, under the SIL Open Font License 1.1.</string>
     <string name="about_installation">Installation</string>
     <string name="about_support">Support the project</string>
     <string name="about_support_body">Fallback Manual is free, with no ads or tracking. If it helps you, you can buy the developer a coffee. The link opens in your web browser.</string>
@@ -186,7 +187,7 @@
 
     <!-- Preparedness (optional module). Numbers come from core/Preparedness.kt and its sources. -->
     <string name="tab_prepare">Prepare</string>
-    <string name="bar_prepare">Preparedness · on this phone</string>
+    <string name="bar_prepare">On this phone only</string>
     <string name="prep_title">Preparedness</string>
     <string name="prep_intro">If a crisis happened tomorrow, how prepared would your household be? Enter who lives with you and what you have stored. The app compares it with your national authority\'s recommendations and shows what is missing.</string>
     <string name="prep_private_title">Stays on this phone</string>
@@ -373,7 +374,7 @@
     <string name="prep_item_us_cash">Cash</string>
 
     <!-- Emergency plan (part of the preparedness module). Structure from Ready.gov's plan form. -->
-    <string name="bar_plan">Emergency plan · on this phone</string>
+    <string name="bar_plan">On this phone only</string>
     <string name="plan_title">Emergency plan</string>
     <string name="plan_open">Emergency plan</string>
     <string name="plan_intro">You may not be together when something happens. Write down how you will reach each other and where you will meet if you are separated.</string>
@@ -448,4 +449,30 @@
     <string name="plan_step_helpers">Who helps whom</string>
     <string name="plan_step_pets">Pets and service animals, if any</string>
     <string name="plan_step_practiced">Practice the plan</string>
+
+    <!-- Preparedness overview cards -->
+    <string name="prep_food_target">DSB recommends food for %1$d days for everyone.</string>
+    <string name="prep_food_no_target">Ready.gov gives no exact number of days.</string>
+    <string name="prep_checklist_title">Checklist</string>
+    <string name="prep_in_place">%1$d of %2$d in place</string>
+    <string name="plan_steps_done">%1$d of %2$d steps</string>
+    <plurals name="prep_expired_count">
+        <item quantity="one">%1$d expired</item>
+        <item quantity="other">%1$d expired</item>
+    </plurals>
+    <plurals name="prep_soon_count">
+        <item quantity="one">%1$d expires soon</item>
+        <item quantity="other">%1$d expire soon</item>
+    </plurals>
+    <string name="prep_how_link">How these numbers are worked out</string>
+    <string name="prep_how_title">How this works</string>
+    <string name="prep_recommendations">The recommendations</string>
+    <string name="prep_related">Related articles</string>
+    <string name="prep_food_none">None added yet</string>
+    <plurals name="prep_about_days">
+        <item quantity="one">About %1$s day</item>
+        <item quantity="other">About %1$s days</item>
+    </plurals>
+    <string name="prep_official_list">Official list: %1$s</string>
+    <string name="plan_card_note">Where to meet, and how to reach each other</string>
 </resources>

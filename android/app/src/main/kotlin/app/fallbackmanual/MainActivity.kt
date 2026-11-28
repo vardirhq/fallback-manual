@@ -41,6 +41,8 @@ import app.fallbackmanual.ui.HouseholdScreen
 import app.fallbackmanual.ui.SuppliesScreen
 import app.fallbackmanual.ui.SupplyScreen
 import app.fallbackmanual.ui.PlanScreen
+import app.fallbackmanual.ui.PrepareChecklistScreen
+import app.fallbackmanual.ui.PrepareAboutScreen
 import app.fallbackmanual.ui.PlanSectionScreen
 import app.fallbackmanual.ui.PlanEntryScreen
 import app.fallbackmanual.ui.SettingsScreen
@@ -83,7 +85,7 @@ class MainActivity : ComponentActivity() {
 
 /**
  * Routes: home, manual, prepare, saved, share (the tabs), category/<id>, article/<id>, steps/<id>,
- * search/<query>, about, settings, and the preparedness screens household, supplies, supply/<id>,
+ * search/<query>, about, settings, and the preparedness screens prepare-checklist, prepare-about, household, supplies, supply/<id>,
  * plan, plan-section/<section>, plan-entry/<kind>/<id>. Switching tabs resets the stack to that tab, with Home underneath.
  */
 @Composable
@@ -128,6 +130,8 @@ fun App() {
                 "household" -> HouseholdScreen(back)
                 "supplies" -> SuppliesScreen(go, back)
                 "supply" -> SupplyScreen(arg, back)
+                "prepare-checklist" -> PrepareChecklistScreen(go, back)
+                "prepare-about" -> PrepareAboutScreen(back)
                 "plan" -> PlanScreen(go, back)
                 "plan-section" -> PlanSectionScreen(arg, back)
                 "plan-entry" -> PlanEntryScreen(arg, back)

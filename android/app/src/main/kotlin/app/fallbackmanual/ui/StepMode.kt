@@ -1,5 +1,12 @@
 package app.fallbackmanual.ui
 
+import app.fallbackmanual.BeatSound
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.key
 import android.speech.tts.TextToSpeech
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -82,11 +89,19 @@ private fun StepMode(a: Article, close: () -> Unit) {
     }
     var index by rememberSaveable(a.id) { mutableIntStateOf(0) }
     var speaking by rememberSaveable { mutableStateOf(false) }
+    // Off until the reader turns it on: the app never makes a sound unasked.
+    var beatSound by rememberSaveable { mutableStateOf(false) }
     val step = steps[index.coerceIn(0, steps.lastIndex)]
     val plain = remember(step) { inline(step.text).text }
     val last = index == steps.lastIndex
 
     KeepScreenOn()
+    val rhythm = a.rhythm
+    val beatPlaying = beatSound && rhythm != null && rhythm.covers(index + 1)
+    DisposableEffect(beatPlaying, rhythm?.bpm) {
+        val sound = if (beatPlaying) BeatSound(rhythm!!.bpm).also { it.start() } else null
+        onDispose { sound?.stop() }
+    }
     val voice = rememberVoice()
     val spoken = stringResource(R.string.step_spoken, step.number, plain)
     LaunchedEffect(index, speaking, voice.ready) {
@@ -130,12 +145,12 @@ private fun StepMode(a: Article, close: () -> Unit) {
             )
             step.images.forEach { img -> ArticlePicture(img.id, img.alt) }
             val n = index + 1
-            if (a.rhythm?.covers(n) == true) BeatGuide(a.rhythm!!.bpm)
+            if (a.rhythm?.covers(n) == true) BeatGuide(a.rhythm!!.bpm, beatSound) { beatSound = !beatSound }
         }
 
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
-                Modifier.fillMaxWidth().height(52.dp).clip(Radius).border(2.dp, fm.rule, Radius)
+                Modifier.fillMaxWidth().height(52.dp).clip(Radius).background(fm.surface)
                     .clickable(role = Role.Switch) { speaking = !speaking }
                     .semantics { stateDescription = onOff },
                 horizontalArrangement = Arrangement.Center,
@@ -155,13 +170,13 @@ private fun StepMode(a: Article, close: () -> Unit) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
-                    Modifier.weight(1f).height(76.dp).clip(RoundedCornerShape(16.dp)).background(fm.surface)
+                    Modifier.weight(1f).height(76.dp).clip(Radius).background(fm.surface)
                         .clickable(enabled = index > 0, role = Role.Button) { index-- },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(stringResource(R.string.step_back), style = MaterialTheme.typography.headlineSmall, color = if (index > 0) fm.ink else fm.rule)
                 }
-                BigButton(stringResource(if (last) R.string.step_done else R.string.step_next), Modifier.weight(2f), height = 76) {
+                BigButton(stringResource(if (last) R.string.step_done else R.string.step_next), Modifier.weight(2f), height = 76, bg = fm.orange, ink = fm.onOrange) {
                     if (last) close() else index++
                 }
             }
@@ -169,31 +184,52 @@ private fun StepMode(a: Article, close: () -> Unit) {
     }
 }
 
-/** A pulsing circle at the article's rhythm, e.g. 110 a minute for chest compressions. */
+/**
+ * A pulsing circle at the article's rhythm (e.g. 110 a minute for chest compressions), with a
+ * switch for an audible click at the same beat. The pulse restarts when the sound is switched on,
+ * so what you see and what you hear start together.
+ */
 @Composable
-private fun BeatGuide(bpm: Int) {
+private fun BeatGuide(bpm: Int, sound: Boolean, toggleSound: () -> Unit) {
     val period = 60_000 / bpm
-    val pulse by rememberInfiniteTransition(label = "beat").animateFloat(
-        initialValue = 1f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            keyframes {
-                durationMillis = period
-                1f at 0
-                0.72f at (period * 0.35f).toInt() using FastOutSlowInEasing
-                1f at period
-            },
-            RepeatMode.Restart,
-        ),
-        label = "pulse",
-    )
-    Row(
-        Modifier.fillMaxWidth().clip(Radius).border(2.dp, fm.rule, Radius).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(30.dp).scale(pulse).clip(CircleShape).background(fm.orange))
-        Column(Modifier.padding(start = 14.dp)) {
-            Text(stringResource(R.string.beat_title), style = MaterialTheme.typography.labelMedium, color = fm.ink)
-            Text(stringResource(R.string.beat_rate, bpm), style = MaterialTheme.typography.bodyMedium, color = fm.muted)
+    val pulse = key(sound) {
+        rememberInfiniteTransition(label = "beat").animateFloat(
+            initialValue = 1f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                keyframes {
+                    durationMillis = period
+                    1f at 0
+                    0.72f at (period * 0.35f).toInt() using FastOutSlowInEasing
+                    1f at period
+                },
+                RepeatMode.Restart,
+            ),
+            label = "pulse",
+        )
+    }
+    val onOff = stringResource(if (sound) R.string.state_on else R.string.state_off)
+    Column(Modifier.fillMaxWidth().clip(Radius).background(fm.surface)) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(30.dp).scale(pulse.value).clip(CircleShape).background(fm.orange))
+            Column(Modifier.padding(start = 14.dp)) {
+                Text(stringResource(R.string.beat_title), style = MaterialTheme.typography.titleMedium, color = fm.ink)
+                Text(stringResource(R.string.beat_rate, bpm), style = MaterialTheme.typography.bodyMedium, color = fm.muted)
+            }
+        }
+        HorizontalDivider(color = fm.bg)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                .toggleable(sound, role = Role.Switch) { toggleSound() }
+                .semantics { stateDescription = onOff }
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(FmIcons.stroke(FmIcons.SPEAKER), contentDescription = null, tint = fm.ink, modifier = Modifier.size(22.dp))
+            Text(stringResource(R.string.beat_sound), style = MaterialTheme.typography.titleMedium, color = fm.ink,
+                modifier = Modifier.weight(1f).padding(start = 12.dp))
+            Switch(checked = sound, onCheckedChange = null,
+                colors = SwitchDefaults.colors(checkedTrackColor = fm.orange, checkedThumbColor = fm.onOrange,
+                    uncheckedTrackColor = fm.chipBg, uncheckedThumbColor = fm.muted, uncheckedBorderColor = fm.muted))
         }
     }
 }

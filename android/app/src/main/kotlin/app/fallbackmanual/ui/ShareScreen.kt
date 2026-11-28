@@ -72,12 +72,12 @@ fun ShareScreen(bottomBar: @Composable () -> Unit = {}) {
 
     Scaffold(containerColor = fm.bg, topBar = { Bar(stringResource(R.string.bar_share), null) }, bottomBar = bottomBar) { pad ->
         Column(
-            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 40.dp),
+            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 stringResource(R.string.share_intro),
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge, color = fm.ink,
             )
 
             when (availability) {
@@ -87,29 +87,14 @@ fun ShareScreen(bottomBar: @Composable () -> Unit = {}) {
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Button(
-                        onClick = { send(asZip = false) },
-                        enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    ) {
-                        Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.padding(end = 10.dp))
-                        Text(stringResource(R.string.share_send))
-                    }
-                    OutlinedButton(
-                        onClick = { send(asZip = true) },
-                        enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    ) { Text(stringResource(R.string.share_send_zip)) }
+                    BigButton(stringResource(R.string.share_send)) { if (!busy) send(asZip = false) }
+                    OutlineButton(stringResource(R.string.share_send_zip)) { if (!busy) send(asZip = true) }
                     Text(
                         stringResource(R.string.share_bluetooth_note),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    OutlinedButton(
-                        onClick = { saver.launch(sharing.suggestedFileName()) },
-                        enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    ) { Text(stringResource(R.string.share_save_copy)) }
+                    OutlineButton(stringResource(R.string.share_save_copy)) { if (!busy) saver.launch(sharing.suggestedFileName()) }
                 }
                 AppSharing.Availability.SplitInstall -> Callout(
                     CalloutKind.Caution,

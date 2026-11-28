@@ -4,6 +4,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -191,115 +196,215 @@ internal fun PrepTitle(text: String) {
     Text(text, style = MaterialTheme.typography.headlineLarge, color = fm.ink, modifier = Modifier.semantics { heading() })
 }
 
+/**
+ * The overview: one card per area, each with a figure and a plain bar against the official
+ * recommendation. Not a score: every bar is a real quantity, and the details are one tap away.
+ */
 @Composable
 private fun PrepareOverview(h: Household, a: Assessment, supplyCount: Int, go: (String) -> Unit, modifier: Modifier) {
     val g = a.guidance
     val articles = load(Unit) { kb -> kb.summaries(Preparedness.allArticleIds()).associateBy { it.id } }.value?.getOrNull().orEmpty()
     val store = LocalPreparedness.current
+    val planSteps = PlanSteps.of(store.data.plan)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PrepTitle(stringResource(R.string.prep_title))
-        Callout(CalloutKind.Caution, stringResource(R.string.prep_draft_title), stringResource(R.string.prep_draft_body))
-
-        // Household
-        Text(householdLine(h), style = MaterialTheme.typography.titleMedium, color = fm.ink)
-        Text(stringResource(R.string.prep_compared_with, stringResource(countryLabel(h.country))),
-            style = MaterialTheme.typography.bodyMedium, color = fm.muted)
-        if (h.dietNotes.isNotBlank()) Note(stringResource(R.string.prep_diet_notes), h.dietNotes)
-        if (h.medicalNotes.isNotBlank()) Note(stringResource(R.string.prep_medical_notes), h.medicalNotes)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlineButton(stringResource(R.string.prep_edit_household), Modifier.weight(1f)) { go("household") }
-            OutlineButton(pluralStringResource(R.plurals.prep_supplies_button, supplyCount, supplyCount), Modifier.weight(1f)) { go("supplies") }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            PrepTitle(stringResource(R.string.prep_title))
+            Text(householdLine(h) + " · " + stringResource(R.string.prep_compared_with, stringResource(countryLabel(h.country))),
+                style = MaterialTheme.typography.bodyMedium, color = fm.muted)
         }
-        if (a.gapCount > 0) {
-            Callout(CalloutKind.Caution, pluralStringResource(R.plurals.prep_gaps, a.gapCount, a.gapCount))
-        } else if (a.people > 0) {
-            Callout(CalloutKind.Info, stringResource(R.string.prep_no_gaps))
-        }
+        Chip(stringResource(R.string.prep_draft_title), fm.draftBg, fm.draftInk)
 
-        // Water
-        SectionLabel(stringResource(R.string.prep_cat_water), accent = a.waterShort)
         if (a.people == 0) {
-            Text(stringResource(R.string.prep_no_people), style = MaterialTheme.typography.bodyLarge, color = fm.ink)
+            Callout(CalloutKind.Info, stringResource(R.string.prep_no_people))
         } else {
-            Big(stringResource(R.string.prep_of, liters(a.waterLiters, g.country), liters(a.waterGoalLiters, g.country)))
-            a.waterDays?.takeIf { a.waterLiters > 0 }?.let { Text(stringResource(R.string.prep_water_lasts, num(it, 1)), style = MaterialTheme.typography.bodyLarge, color = fm.ink) }
-            Text(
-                if (g.country == Country.NO) stringResource(R.string.prep_water_rule_no)
-                else stringResource(R.string.prep_water_rule_us, liters(a.waterMinLiters, g.country)),
-                style = MaterialTheme.typography.bodyMedium, color = fm.muted,
-            )
-            if (a.waterShort) Callout(CalloutKind.Caution, stringResource(R.string.prep_water_short))
-            else if (a.waterBelowGoal) Callout(CalloutKind.Info, stringResource(R.string.prep_water_below_goal))
-            if (g.country == Country.US && (h.extraWaterNeeds || h.hotClimate || h.pets > 0)) {
-                Text(stringResource(R.string.prep_water_more_us), style = MaterialTheme.typography.bodyMedium, color = fm.ink)
+            // Water
+            val waterNote = when {
+                a.waterShort -> stringResource(R.string.prep_water_short)
+                a.waterBelowGoal -> stringResource(R.string.prep_water_below_goal)
+                else -> a.waterDays?.let { stringResource(R.string.prep_water_lasts, num(it, 1)) }
             }
-            if (h.pets > 0) Text(stringResource(R.string.prep_pets_not_counted), style = MaterialTheme.typography.bodyMedium, color = fm.ink)
-        }
-        ArticleLinks(Preparedness.WATER_ARTICLES, articles, go)
+            StatusCard(
+                icon = FmIcons.DROP, title = stringResource(R.string.prep_cat_water),
+                value = stringResource(R.string.prep_of, liters(a.waterLiters, g.country), liters(a.waterGoalLiters, g.country)),
+                fraction = fraction(a.waterLiters, a.waterGoalLiters), short = a.waterShort, note = waterNote,
+                onClick = { go("supplies") },
+            ) { if (a.waterShort) ArticleLinks(Preparedness.WATER_ARTICLES.take(1), articles, go) }
 
-        // Food
-        SectionLabel(stringResource(R.string.prep_cat_food), accent = a.foodShort)
-        if (a.people > 0) {
-            Big(pluralDays(a.foodDays ?: 0.0))
-            Text(
-                g.foodDays?.let { stringResource(R.string.prep_food_rule_no, it) } ?: stringResource(R.string.prep_food_rule_us),
-                style = MaterialTheme.typography.bodyMedium, color = fm.muted,
-            )
-            if (a.foodShort) Callout(CalloutKind.Caution, stringResource(R.string.prep_food_short))
-            Text(stringResource(R.string.prep_food_how), style = MaterialTheme.typography.bodyMedium, color = fm.ink)
-        }
-        ArticleLinks(Preparedness.FOOD_ARTICLES, articles, go)
-
-        // Dates
-        if (a.expired.isNotEmpty() || a.expiringSoon.isNotEmpty()) {
-            SectionLabel(stringResource(R.string.prep_dates), accent = a.expired.isNotEmpty())
-            a.expired.forEach { s -> SupplyDateRow(s, expired = true) { go("supply/${s.id}") } }
-            a.expiringSoon.forEach { s -> SupplyDateRow(s, expired = false) { go("supply/${s.id}") } }
-            if (a.expired.isNotEmpty()) Text(stringResource(R.string.prep_expired_not_counted), style = MaterialTheme.typography.bodyMedium, color = fm.muted)
+            // Food
+            val target = g.foodDays
+            StatusCard(
+                icon = FmIcons.FOOD, title = stringResource(R.string.prep_cat_food),
+                value = (a.foodDays ?: 0.0).let { d ->
+                    if (d <= 0.0) stringResource(R.string.prep_food_none) else pluralStringResource(R.plurals.prep_about_days, d.toInt(), num(d, 1))
+                },
+                fraction = target?.let { fraction(a.foodDays ?: 0.0, it.toDouble()) }, short = a.foodShort,
+                note = if (target != null) stringResource(R.string.prep_food_target, target) else stringResource(R.string.prep_food_no_target),
+                onClick = { go("supplies") },
+            ) { if (a.foodShort) ArticleLinks(Preparedness.FOOD_ARTICLES.take(1), articles, go) }
         }
 
         // Checklist
-        SectionLabel(stringResource(R.string.prep_checklist, a.items.size - a.missing.size, a.items.size))
-        Text(stringResource(R.string.prep_checklist_from, stringResource(countryLabel(g.country))),
-            style = MaterialTheme.typography.bodyMedium, color = fm.muted)
-        a.items.forEach { item ->
-            val label = stringResource(ITEM_LABELS.getValue(item.id))
-            CheckRow(label, checked = item.id !in a.missing.map { it.id }.toSet()) { store.toggle(item.id) }
-            ArticleLinks(item.articles, articles, go, Modifier.padding(start = 48.dp))
-        }
-        // Equipment that is dangerous to use wrongly: point to the article, say nothing of our own.
-        if (h.backupPower) ArticleLinks(listOf("generator-safety"), articles, go)
-        if (h.woodStove || h.indoorHeater || h.powerlessCooking) ArticleLinks(listOf("carbon-monoxide"), articles, go)
+        StatusCard(
+            icon = FmIcons.CHECKLIST, title = stringResource(R.string.prep_checklist_title),
+            value = stringResource(R.string.prep_in_place, a.items.size - a.missing.size, a.items.size),
+            fraction = fraction((a.items.size - a.missing.size).toDouble(), a.items.size.toDouble()), short = false,
+            note = stringResource(R.string.prep_official_list, stringResource(countryLabel(g.country))),
+            onClick = { go("prepare-checklist") },
+        )
 
         // Plan
-        SectionLabel(stringResource(R.string.prep_plan))
-        Text(stringResource(R.string.prep_plan_body), style = MaterialTheme.typography.bodyMedium, color = fm.ink)
-        val planSteps = PlanSteps.of(store.data.plan)
-        Text(stringResource(R.string.plan_todo, planSteps.count { it.done }, planSteps.size),
-            style = MaterialTheme.typography.titleMedium, color = fm.ink)
-        BigButton(stringResource(R.string.plan_open)) { go("plan") }
-        ArticleLinks(Preparedness.PLAN_ARTICLES, articles, go)
+        StatusCard(
+            icon = FmIcons.PIN, title = stringResource(R.string.plan_title),
+            value = stringResource(R.string.plan_steps_done, planSteps.count { it.done }, planSteps.size),
+            fraction = fraction(planSteps.count { it.done }.toDouble(), planSteps.size.toDouble()), short = false,
+            note = store.data.plan.entries(app.fallbackmanual.core.EntryKind.Meeting).firstOrNull()
+                ?.let { stringResource(R.string.plan_home_meeting, it.title) } ?: stringResource(R.string.plan_card_note),
+            onClick = { go("plan") },
+        )
 
-        // Assumptions and sources
-        SectionLabel(stringResource(R.string.prep_assumptions))
-        listOf(
-            stringResource(R.string.prep_assume_1),
-            stringResource(R.string.prep_assume_2),
-            stringResource(R.string.prep_assume_3),
-            stringResource(R.string.prep_assume_4),
-            stringResource(R.string.prep_assume_5, Preparedness.EXPIRING_SOON_DAYS.toInt()),
-        ).forEach { Text("–  $it", style = MaterialTheme.typography.bodyMedium, color = fm.ink) }
-        SectionLabel(stringResource(R.string.prep_sources))
-        g.sources.forEach { s ->
-            Column {
-                Text(stringResource(R.string.source_line_unchecked, s.title, s.publisher), style = MaterialTheme.typography.bodyMedium, color = fm.ink)
-                s.url?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = fm.muted) }
-            }
+        // Dates, only when something needs attention.
+        if (a.expired.isNotEmpty() || a.expiringSoon.isNotEmpty()) {
+            StatusCard(
+                icon = FmIcons.CALENDAR, title = stringResource(R.string.prep_dates),
+                value = listOfNotNull(
+                    a.expired.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.prep_expired_count, it, it) },
+                    a.expiringSoon.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.prep_soon_count, it, it) },
+                ).joinToString(" · "),
+                fraction = null, short = a.expired.isNotEmpty(),
+                note = (a.expired + a.expiringSoon).take(3).joinToString(", ") { it.name },
+                onClick = { go("supplies") },
+            )
         }
 
-        // The data itself
-        SectionLabel(stringResource(R.string.prep_your_data))
-        DataActions()
+        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlineButton(stringResource(R.string.prep_edit_household), Modifier.weight(1f)) { go("household") }
+            OutlineButton(pluralStringResource(R.plurals.prep_supplies_button, supplyCount, supplyCount), Modifier.weight(1f)) { go("supplies") }
+        }
+        Text(
+            stringResource(R.string.prep_how_link), style = MaterialTheme.typography.titleMedium, color = fm.forest,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { go("prepare-about") }.padding(vertical = 12.dp),
+        )
+    }
+}
+
+private fun fraction(have: Double, need: Double): Float = if (need <= 0) 1f else (have / need).coerceIn(0.0, 1.0).toFloat()
+
+/** A white card: icon, title, a big figure, an optional bar, and one line of explanation. */
+@Composable
+private fun StatusCard(
+    icon: String, title: String, value: String, fraction: Float?, short: Boolean, note: String?,
+    onClick: () -> Unit, extra: @Composable () -> Unit = {},
+) {
+    val barColor = if (short) fm.draftInk else fm.forest
+    Column(
+        Modifier.fillMaxWidth().clip(Radius).background(fm.surface).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(if (short) fm.draftBg else fm.forestBg),
+                contentAlignment = Alignment.Center) {
+                Icon(FmIcons.stroke(icon), contentDescription = null, tint = barColor, modifier = Modifier.size(18.dp))
+            }
+            Text(title, style = MaterialTheme.typography.titleMedium, color = fm.ink,
+                modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { heading() })
+            Icon(FmIcons.stroke(FmIcons.CHEVRON), contentDescription = null, tint = fm.muted, modifier = Modifier.size(18.dp))
+        }
+        Text(value, style = MaterialTheme.typography.headlineMedium, color = fm.ink)
+        if (fraction != null) {
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(fm.chipBg)) {
+                Box(Modifier.fillMaxWidth(fraction).height(6.dp).clip(RoundedCornerShape(3.dp)).background(barColor))
+            }
+        }
+        if (!note.isNullOrBlank()) Text(note, style = MaterialTheme.typography.bodyMedium, color = if (short) fm.draftInk else fm.muted)
+        extra()
+    }
+}
+
+// -- Checklist ----------------------------------------------------------------
+
+@Composable
+fun PrepareChecklistScreen(go: (String) -> Unit, back: () -> Unit) {
+    val store = LocalPreparedness.current
+    val h = store.data.household ?: run { LaunchedEffect(Unit) { back() }; return }
+    val a = remember(store.data) { Preparedness.assess(h, store.data.supplies, store.data.ticked, LocalDate.now()) }
+    val articles = load(Unit) { kb -> kb.summaries(Preparedness.allArticleIds()).associateBy { it.id } }.value?.getOrNull().orEmpty()
+    val missing = a.missing.map { it.id }.toSet()
+    Scaffold(containerColor = fm.bg, topBar = { Bar(stringResource(R.string.bar_prepare), back) }) { pad ->
+        Column(
+            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(Gutter).padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            PrepTitle(stringResource(R.string.prep_checklist_title))
+            Text(stringResource(R.string.prep_checklist_from, stringResource(countryLabel(h.country))),
+                style = MaterialTheme.typography.bodyMedium, color = fm.muted, modifier = Modifier.padding(bottom = 8.dp))
+            Column(Modifier.fillMaxWidth().clip(Radius).background(fm.surface).padding(horizontal = 12.dp)) {
+                a.items.forEachIndexed { i, item ->
+                    if (i > 0) HorizontalDivider(Modifier.padding(start = 48.dp), color = fm.rule)
+                    CheckRow(stringResource(ITEM_LABELS.getValue(item.id)), checked = item.id !in missing) { store.toggle(item.id) }
+                }
+            }
+            // Articles for what is still missing, once each, instead of under every line.
+            val related = (a.missing.flatMap { it.articles } +
+                (if (h.backupPower) listOf("generator-safety") else emptyList()) +
+                (if (h.woodStove || h.indoorHeater || h.powerlessCooking) listOf("carbon-monoxide") else emptyList())).distinct()
+            if (related.any { it in articles }) {
+                SectionLabel(stringResource(R.string.prep_related))
+                ArticleLinks(related, articles, go)
+            }
+        }
+    }
+}
+
+// -- How this works -------------------------------------------------------------
+
+@Composable
+fun PrepareAboutScreen(back: () -> Unit) {
+    val store = LocalPreparedness.current
+    val h = store.data.household
+    val g = Preparedness.guidance(h?.country ?: defaultCountry())
+    Scaffold(containerColor = fm.bg, topBar = { Bar(stringResource(R.string.bar_prepare), back) }) { pad ->
+        Column(
+            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(Gutter).padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            PrepTitle(stringResource(R.string.prep_how_title))
+            Callout(CalloutKind.Caution, stringResource(R.string.prep_draft_title), stringResource(R.string.prep_draft_body))
+            SectionLabel(stringResource(R.string.prep_recommendations))
+            val bullets = buildList {
+                add(if (g.country == Country.NO) stringResource(R.string.prep_water_rule_no)
+                    else stringResource(R.string.prep_water_rule_us, liters(Preparedness.LITERS_PER_GALLON * 3 * (h?.people ?: 1), g.country)))
+                add(g.foodDays?.let { stringResource(R.string.prep_food_rule_no, it) } ?: stringResource(R.string.prep_food_rule_us))
+                if (h != null && g.country == Country.US && (h.extraWaterNeeds || h.hotClimate || h.pets > 0)) add(stringResource(R.string.prep_water_more_us))
+                if (h != null && h.pets > 0) add(stringResource(R.string.prep_pets_not_counted))
+            }
+            bullets.forEach { Bullet(it) }
+            SectionLabel(stringResource(R.string.prep_assumptions))
+            Bullet(stringResource(R.string.prep_food_how))
+            listOf(
+                stringResource(R.string.prep_assume_1),
+                stringResource(R.string.prep_assume_2),
+                stringResource(R.string.prep_assume_3),
+                stringResource(R.string.prep_assume_4),
+                stringResource(R.string.prep_assume_5, Preparedness.EXPIRING_SOON_DAYS.toInt()),
+            ).forEach { Bullet(it) }
+            SectionLabel(stringResource(R.string.prep_sources))
+            g.sources.forEach { s ->
+                Column {
+                    Text(stringResource(R.string.source_line_unchecked, s.title, s.publisher), style = MaterialTheme.typography.bodyMedium, color = fm.ink)
+                    s.url?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = fm.muted) }
+                }
+            }
+            SectionLabel(stringResource(R.string.prep_your_data))
+            DataActions()
+        }
+    }
+}
+
+@Composable
+private fun Bullet(text: String) {
+    Row {
+        Text("•", style = MaterialTheme.typography.bodyLarge, color = fm.muted, modifier = Modifier.padding(end = 10.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = fm.ink)
     }
 }
 
@@ -350,7 +455,7 @@ internal fun ArticleLinks(ids: List<String>, articles: Map<String, ArticleSummar
 @Composable
 private fun CheckRow(label: String, checked: Boolean, onToggle: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox) { onToggle() },
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(checked, role = Role.Checkbox) { onToggle() }.padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = checked, onCheckedChange = null,
@@ -477,7 +582,7 @@ fun HouseholdScreen(back: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = c == country, onClick = null,
-                            colors = RadioButtonDefaults.colors(selectedColor = fm.accentText, unselectedColor = fm.muted))
+                            colors = RadioButtonDefaults.colors(selectedColor = fm.forest, unselectedColor = fm.muted))
                         Text(stringResource(countryLabel(c)), style = MaterialTheme.typography.bodyLarge, color = fm.ink,
                             modifier = Modifier.padding(start = 14.dp))
                     }
@@ -617,8 +722,8 @@ fun SupplyScreen(id: String, back: () -> Unit) {
                     val on = c == category
                     Text(
                         stringResource(CATEGORY_LABELS.getValue(c)),
-                        style = MaterialTheme.typography.titleSmall, color = if (on) fm.onOrange else fm.ink,
-                        modifier = Modifier.clip(Radius).background(if (on) fm.orange else fm.chipBg)
+                        style = MaterialTheme.typography.titleSmall, color = if (on) fm.onPrimary else fm.ink,
+                        modifier = Modifier.clip(Radius).background(if (on) fm.primary else fm.chipBg)
                             .selectable(on, role = Role.RadioButton) { category = c }
                             .heightIn(min = 44.dp).padding(horizontal = 14.dp, vertical = 12.dp),
                     )
